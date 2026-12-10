@@ -1,4 +1,4 @@
-import { BarChart3Icon, CalendarCheckIcon, BookOpenIcon, DatabaseIcon, UserRoundIcon, WatchIcon, GitCompareArrowsIcon, HomeIcon, ListChecksIcon, MapIcon, MapPinnedIcon, SettingsIcon, UsersIcon } from "lucide-react"
+import { BarChart3Icon, CalendarCheckIcon, PlugIcon, BookOpenIcon, DatabaseIcon, UserRoundIcon, WatchIcon, GitCompareArrowsIcon, HomeIcon, ListChecksIcon, MapIcon, MapPinnedIcon, SettingsIcon, UsersIcon } from "lucide-react"
 
 export const NAV_MAIN = [
   { href: "/", label: "Dashboard", short: "Home", icon: HomeIcon },
@@ -27,6 +27,7 @@ export const SETTINGS_NAV = [
   { href: "/settings/data", label: "Import & export", icon: DatabaseIcon },
   { href: "/settings/import", label: "Activity import", icon: WatchIcon },
   { href: "/settings/api", label: "API & tokens", icon: BookOpenIcon },
+  { href: "/settings/mcp", label: "MCP", icon: PlugIcon },
 ] as const
 
 export type NavListItem = { slug: string; label: string }

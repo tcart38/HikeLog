@@ -44,6 +44,7 @@ Updates: Unraid compares the registry digest of `:latest`, so the Docker tab sho
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `APP_URL` | `http://localhost:3000` (compose) | Public base URL. Used for secure cookies, the OpenAPI `servers` entry and the CSRF allow-list. |
+| `MCP_TOKEN` | unset | Optional shared bearer token for the `/mcp` endpoint (acts as the first admin user). HikeLog API tokens always work too. |
 | `ALLOWED_ORIGINS` | empty | Extra hosts (comma separated) allowed to POST with a session cookie. Rarely needed. |
 | `ALLOWED_DEV_ORIGINS` | falls back to `ALLOWED_ORIGINS` | Extra hostnames for `pnpm dev` only (Next dev-server origin check). |
 | `APP_TIMEZONE` | `America/New_York` | Zone used to decide which season a date falls in. Client and server both use it. |
@@ -117,6 +118,23 @@ The two no-password modes are for a HikeLog on a trusted home network: anyone wh
 ## Importing your spreadsheet
 
 **Settings > Import**: upload the `.xlsx`, review the preview (matches, warnings, unmatched peak names), then commit. Re-importing updates rather than duplicates. Scripted: `POST /api/v1/import/xlsx?dryRun=1` with multipart `file` (and `self` = the log owner's person name).
+
+## MCP server (connect an AI client by URL)
+
+HikeLog serves a [Model Context Protocol](https://modelcontextprotocol.io) server from the same container and port, using streamable HTTP:
+
+```
+<APP_URL>/mcp          e.g. http://localhost:3000/mcp
+```
+
+The URL, a copyable connect command and the tool list are also shown in **Settings > MCP**.
+
+Authenticate with `Authorization: Bearer <token>`: a HikeLog API token (**Settings > API tokens**) or, if you set `MCP_TOKEN`, that value. Requests without a valid token get `401`.
+
+Claude Code: `claude mcp add --transport http hikelog http://localhost:3000/mcp --header "Authorization: Bearer hk_..."`
+Other clients: add a remote/HTTP MCP server with that URL and header. Claude.ai's connector UI needs a publicly reachable HTTPS URL (put HikeLog behind your reverse proxy) and a client that can send the bearer header.
+
+Tools: `list_hikes`, `get_hike`, `search_peaks`, `list_peak_lists`, `list_people`, `get_progress` (read-only) and `log_hike` (adds a hike; send `externalId` so retries don't duplicate). There is deliberately no delete tool. The server is stateless, so it is fine behind proxies and restarts.
 
 ## API quick start (agents)
 
