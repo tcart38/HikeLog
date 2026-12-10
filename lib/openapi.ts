@@ -582,6 +582,14 @@ export function buildOpenApi(serverUrl: string): Json {
         responses: { ...ok("Downloaded", obj({ results: arr(obj({ slug: str(), name: str(), trails: int(), segments: int(), totalMi: { type: "number" }, seconds: { type: "number" }, coverage: obj({ hikes: int(), segments: int() }) })), networks: arr(ref("Network")) })), ...errs("401", "403", "404", "409", "503") },
       },
     },
+    "/api/v1/networks/{slug}": {
+      parameters: [{ name: "slug", in: "path", required: true, schema: { type: "string" }, description: "A network slug or a group slug (`appalachian-trail` deletes every downloaded state)" }],
+      delete: {
+        tags: ["Map"], summary: "Delete a downloaded network (admin)", operationId: "deleteNetwork",
+        description: "Removes the downloaded trails, segments and the coverage computed from them. Hikes and GPS tracks are untouched, and GPS-based coverage returns when the network is downloaded again. Segments marked by hand are lost. The network stays listed as not downloaded.",
+        responses: { ...ok("Deleted", obj({ deleted: arr(obj({ slug: str(), name: str() })) })), ...errs("401", "403", "404", "409") },
+      },
+    },
     "/api/v1/networks/{slug}/coverage": {
       parameters: [{ name: "slug", in: "path", required: true, schema: { type: "string" } }],
       get: {

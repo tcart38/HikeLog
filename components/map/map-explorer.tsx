@@ -9,7 +9,7 @@ import { useTheme } from "next-themes"
 import * as ml from "maplibre-gl"
 
 import { BottomSheet, type SheetState } from "@/components/map/bottom-sheet"
-import { DARK_STYLE, LIBERTY_STYLE, TOPO_STYLE, boundsOf, emptyFC, themeColors, type Basemap, type FC, type Feature, type ThemeColors } from "@/components/map/map-utils"
+import { DARK_STYLE, LABEL_FONT, LIBERTY_STYLE, TOPO_STYLE, boundsOf, emptyFC, themeColors, type Basemap, type FC, type Feature, type ThemeColors } from "@/components/map/map-utils"
 import { MapPanel, PanelSummary } from "@/components/map/map-panel"
 import type { HikeOption, MapNetwork, MapPeak, MapPerson, TrackInfo, TrailInfo } from "@/components/map/types"
 import { api } from "@/lib/client/api"
@@ -24,11 +24,14 @@ export type MapExplorerProps = {
   mode: string
   peaks: MapPeak[]
   peakTotal: number
+  peakDone: number
   networks: MapNetwork[]
   networkSlug: string | null
   hikes: HikeOption[]
   isAdmin: boolean
   focusHike: number | null
+  /** Select this trail on load (from "Show on map" in the trail list). */
+  focusTrail: number | null
 }
 
 export type Layers = { peaks: boolean; tracks: boolean; network: boolean }
@@ -41,7 +44,7 @@ const SRC = ["net", "tracks", "sel", "peaks"] as const
 const LAYER_GROUPS: Record<keyof Layers, string[]> = {
   network: ["net-casing", "net-uncovered", "net-covered"],
   tracks: ["tracks-casing", "tracks"],
-  peaks: ["peaks-halo", "peaks"],
+  peaks: ["peaks-halo", "peaks", "peaks-labels"],
 }
 
 function styleSpec(basemap: Basemap, styleUrl: string | null, dark: boolean): string | ml.StyleSpecification {
@@ -99,6 +102,32 @@ function installLayers(map: ml.Map, store: Record<Src, FC>, basemap: Basemap, la
       "circle-stroke-width": ["case", ["==", ["get", "done"], 1], 1.5, 2.5],
     },
   })
+  // Names appear once zoomed in far enough; below that only the dots show. MapLibre's collision detection
+  // drops overlapping labels, and the sort key places the highest peaks first, so more names appear as you
+  // zoom. Trail items (no elevation, e.g. Terrifying 25) sort last. Needs a glyph source in the style.
+  if (map.getStyle()?.glyphs) {
+    add({
+      id: "peaks-labels",
+      type: "symbol",
+      source: "peaks",
+      minzoom: 8.5,
+      layout: {
+        "text-field": ["get", "name"],
+        "text-font": LABEL_FONT,
+        "text-size": ["interpolate", ["linear"], ["zoom"], 8.5, 10, 13, 13],
+        "text-anchor": "top",
+        "text-offset": [0, 0.9],
+        "text-max-width": 8,
+        "text-padding": 3,
+        "symbol-sort-key": ["-", 0, ["coalesce", ["get", "ele"], 0]],
+      },
+      paint: {
+        "text-color": ["case", ["==", ["get", "done"], 1], c.dark && basemap === "streets" ? "#86efac" : "#166534", darkBase ? "#f5f5f4" : "#1c1c14"],
+        "text-halo-color": casing,
+        "text-halo-width": 1.6,
+      },
+    })
+  }
   applyVisibility(map, layers)
 }
 
@@ -143,7 +172,7 @@ export default function MapExplorer(props: MapExplorerProps) {
   const [isDesktop, setIsDesktop] = React.useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 768px)").matches)
   const [sheet, setSheet] = React.useState<SheetState>("peek")
   const [basemap, setBasemap] = React.useState<Basemap>("streets")
-  const [layers, setLayers] = React.useState<Layers>({ peaks: true, tracks: true, network: true })
+  const [layers, setLayers] = React.useState<Layers>({ peaks: true, tracks: false, network: true })
   const [everyone, setEveryone] = React.useState(false)
   const [tracks, setTracks] = React.useState<TrackInfo[]>([])
   const [netResult, setNetResult] = React.useState<{ key: string; ok: boolean; count: number } | null>(null)
@@ -170,6 +199,7 @@ export default function MapExplorer(props: MapExplorerProps) {
   const lastStyle = React.useRef<string>("")
   const focused = React.useRef(false)
   const flownTo = React.useRef<string | null>(null)
+  const pendingTrailFit = React.useRef(false)
 
   const selectTrail = React.useCallback(async (id: number, personId: number) => {
     try {
@@ -363,10 +393,26 @@ export default function MapExplorer(props: MapExplorerProps) {
   React.useEffect(() => {
     const map = mapRef.current
     const n = props.networks.find((x) => x.slug === netSlug)
-    if (!map || !n?.bbox || flownTo.current === netSlug || (props.focusHike && !netSlug)) return
+    if (!map || !n?.bbox || flownTo.current === netSlug || (props.focusHike && !netSlug) || props.focusTrail) return
     flownTo.current = netSlug
     map.fitBounds([[n.bbox[0], n.bbox[1]], [n.bbox[2], n.bbox[3]]], { padding: { top: 50, left: 50, right: 50, bottom: isDesktop ? 50 : 170 }, maxZoom: 12, duration: 600 })
-  }, [netSlug, props.networks, props.focusHike, isDesktop])
+  }, [netSlug, props.networks, props.focusHike, props.focusTrail, isDesktop])
+
+  // open with one trail selected ("Show on map" in the trail list)
+  const focusedTrail = React.useRef(false)
+  React.useEffect(() => {
+    if (!props.focusTrail || focusedTrail.current) return
+    focusedTrail.current = true
+    pendingTrailFit.current = true
+    void selectTrail(props.focusTrail, props.personId)
+  }, [props.focusTrail, props.personId, selectTrail])
+  React.useEffect(() => {
+    const map = mapRef.current
+    if (!map || !trail?.bbox || !pendingTrailFit.current) return
+    pendingTrailFit.current = false
+    const b = trail.bbox
+    map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: { top: 60, left: 60, right: 60, bottom: isDesktop ? 60 : 200 }, maxZoom: 14, duration: 500 })
+  }, [trail, isDesktop])
 
   // ---------- selected trail + section picking ----------
   const trailId = trail?.trail.id
@@ -431,6 +477,11 @@ export default function MapExplorer(props: MapExplorerProps) {
     map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: { top: 60, left: 60, right: 60, bottom: isDesktop ? 60 : 200 }, maxZoom: 15, duration: 500 })
   }
 
+  const flyToPeaks = () => {
+    const b = boundsOf({ type: "FeatureCollection", features: props.peaks.map((k) => ({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [k.lon, k.lat] } })) })
+    if (b) mapRef.current?.fitBounds(b, { padding: { top: 60, left: 60, right: 60, bottom: isDesktop ? 60 : 200 }, maxZoom: 11, duration: 500 })
+  }
+
   const panelProps = {
     ...props,
     layers,
@@ -448,6 +499,8 @@ export default function MapExplorer(props: MapExplorerProps) {
     setSection,
     refresh,
     flyToBbox,
+    flyToPeaks,
+    isDesktop,
     netState,
     featureCount: netResult?.count ?? 0,
     trackCount: tracks.length,

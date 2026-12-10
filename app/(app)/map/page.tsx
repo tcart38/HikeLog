@@ -30,6 +30,7 @@ export default async function MapPage({ searchParams }: PageProps<"/map">) {
   const mode: Mode = MODES.includes(modeParam) && COMPARE_MODES.some((m) => m.value === modeParam) ? modeParam : "all"
   const byId = new Map<number, MapPeak>()
   let peakTotal = 0
+  let peakDone = 0
   const seen = new Set<number>()
   for (const l of listSlug === "all" ? lists : lists.filter((x) => x.slug === listSlug)) {
     const prog = listProgress(l.slug, personId, mode)
@@ -38,6 +39,7 @@ export default async function MapPage({ searchParams }: PageProps<"/map">) {
       if (!seen.has(p.id)) {
         seen.add(p.id)
         peakTotal++
+        if (p.done) peakDone++
       }
       if (p.lat == null || p.lon == null) continue
       const date = mode === "winter" ? p.status.firstWinter : p.status.first
@@ -71,7 +73,11 @@ export default async function MapPage({ searchParams }: PageProps<"/map">) {
     coverage: n.fetched_at ? networkCoverage(n.id, ids) : [],
   }))
   const netParam = one(sp.network)
-  const networkSlug = networks.find((n) => n.slug === netParam && n.downloaded)?.slug ?? networks.find((n) => n.downloaded)?.slug ?? null
+  // Default to the region this person has hiked the most, so the map opens where they actually hike.
+  const mostHiked = [...networks.filter((n) => n.downloaded)].sort(
+    (a, b) => (b.coverage.find((c) => c.personId === personId)?.coveredMi ?? 0) - (a.coverage.find((c) => c.personId === personId)?.coveredMi ?? 0)
+  )[0]
+  const networkSlug = networks.find((n) => n.slug === netParam && n.downloaded)?.slug ?? mostHiked?.slug ?? null
 
   const hikes = personId
     ? listHikes({ personId, limit: 80 }).hikes.map((h) => ({
@@ -81,6 +87,7 @@ export default async function MapPage({ searchParams }: PageProps<"/map">) {
       }))
     : []
   const hikeParam = Number(one(sp.hike))
+  const trailParam = Number(one(sp.trail))
 
   return (
     <div data-fullbleed className="h-[calc(100dvh-3rem-env(safe-area-inset-top)-3.5rem-env(safe-area-inset-bottom))] md:h-[calc(100dvh-3rem-env(safe-area-inset-top))]">
@@ -94,10 +101,12 @@ export default async function MapPage({ searchParams }: PageProps<"/map">) {
         mode={mode}
         peaks={[...byId.values()]}
         peakTotal={peakTotal}
+        peakDone={peakDone}
         networks={networks}
         networkSlug={networkSlug}
         hikes={hikes}
         isAdmin={!!user.is_admin}
+        focusTrail={Number.isInteger(trailParam) && trailParam > 0 ? trailParam : null}
         focusHike={Number.isInteger(hikeParam) && hikeParam > 0 ? hikeParam : null}
       />
     </div>

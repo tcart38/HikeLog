@@ -1,21 +1,23 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { ArrowDownIcon, ArrowUpIcon, InfoIcon, MapIcon } from "lucide-react"
+import { ArrowDownIcon, ArrowUpIcon, CheckIcon, InfoIcon, MapIcon, MapPinIcon } from "lucide-react"
 
 import { PageHeader } from "@/components/page-header"
 import { ProgressBar } from "@/components/progress-bar"
+import { DeleteNetworkButton } from "@/components/redlining/delete-network-button"
 import { DownloadNetworkButton } from "@/components/redlining/download-button"
 import { RedliningControls } from "@/components/redlining/redlining-controls"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { TrailFilters } from "@/components/redlining/trail-filters"
+import { ParamSelect } from "@/components/url-controls"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { networkCoverage, TRAIL_DONE_SHARE, trailProgress, type PersonCoverage, type TrailProgress } from "@/lib/coverage"
 import { one } from "@/lib/format"
-import { groupNotes, listNetworks } from "@/lib/networks"
+import { groupNotes, listNetworks, manualMarkCount } from "@/lib/networks"
 import { listPeople, requireUser, trackedPeople } from "@/lib/queries"
 import { cn } from "@/lib/utils"
 
-export const metadata: Metadata = { title: "Redlining" }
+export const metadata: Metadata = { title: "Trail progress" }
 
 const mi = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 1 })
 const pctText = (p: number) => `${p > 0 && p < 10 ? p.toFixed(1) : Math.round(p)}%`
@@ -62,18 +64,20 @@ export default async function RedliningPage({ searchParams }: PageProps<"/redlin
   const networks = listNetworks()
   const notes = groupNotes()
   const netParam = one(sp.network)
-  const net = networks.find((n) => n.slug === netParam) ?? networks.find((n) => n.fetched_at) ?? networks[0]
   const cov = new Map(networks.filter((n) => n.fetched_at).map((n) => [n.slug, networkCoverage(n.id, ids)]))
+  // Default to the downloaded region this person has hiked the most, so the page opens on something with progress in it.
+  const mostHiked = [...networks.filter((n) => n.fetched_at)].sort((a, b) => (cov.get(b.slug)?.[0]?.coveredMi ?? 0) - (cov.get(a.slug)?.[0]?.coveredMi ?? 0))[0]
+  const net = networks.find((n) => n.slug === netParam) ?? mostHiked ?? networks[0]
   const isAdmin = !!user.is_admin
 
-  const groups = new Map<string, typeof networks>()
-  for (const n of networks) (groups.get(n.group_slug ?? n.slug) ?? groups.set(n.group_slug ?? n.slug, []).get(n.group_slug ?? n.slug)!).push(n)
 
   // detail for the selected network
   const sortParam = one(sp.sort) as Sort
-  const sort: Sort = SORTS.includes(sortParam) ? sortParam : "pct"
+  const sort: Sort = SORTS.includes(sortParam) ? sortParam : "left"
   const dir = one(sp.dir) === "asc" ? "asc" : one(sp.dir) === "desc" ? "desc" : sort === "name" ? "asc" : "desc"
   const showAll = one(sp.all) === "1"
+  const showFinished = one(sp.finished) === "1"
+  const query = (one(sp.q) ?? "").trim().toLowerCase()
   const trails: TrailProgress[] = net?.fetched_at ? trailProgress(net.id, ids) : []
   const lead = ids[0]
   const sorted = [...trails].sort((a, b) => {
@@ -81,7 +85,10 @@ export default async function RedliningPage({ searchParams }: PageProps<"/redlin
       sort === "name" ? a.name.localeCompare(b.name, undefined, { numeric: true }) : sort === "length" ? a.lengthMi - b.lengthMi : sort === "left" ? a.neededByAllMi - b.neededByAllMi : (a.byPerson[lead]?.share ?? 0) - (b.byPerson[lead]?.share ?? 0)
     return (dir === "asc" ? v : -v) || a.name.localeCompare(b.name, undefined, { numeric: true })
   })
-  const shown = showAll ? sorted : sorted.slice(0, PAGE)
+  const isFinished = (t: TrailProgress) => ids.every((id) => (t.byPerson[id]?.share ?? 0) >= TRAIL_DONE_SHARE)
+  const finishedCount = sorted.filter(isFinished).length
+  const matching = sorted.filter((t) => (showFinished || !isFinished(t)) && (!query || t.name.toLowerCase().includes(query)))
+  const shown = showAll ? matching : matching.slice(0, PAGE)
 
   const href = (over: Record<string, string | null>) => {
     const q = new URLSearchParams()
@@ -90,6 +97,8 @@ export default async function RedliningPage({ searchParams }: PageProps<"/redlin
     q.set("sort", sort)
     q.set("dir", dir)
     if (showAll) q.set("all", "1")
+    if (showFinished) q.set("finished", "1")
+    if (query) q.set("q", query)
     for (const [k, v] of Object.entries(over)) {
       if (v === null) q.delete(k)
       else q.set(k, v)
@@ -122,17 +131,23 @@ export default async function RedliningPage({ searchParams }: PageProps<"/redlin
   const bothMi = trails.reduce((a, t) => a + t.neededByAllMi, 0)
   const n = ids.length
 
-  const netOptions = networks.map((x) => ({ value: x.slug, label: x.fetched_at ? x.name : `${x.name} (not downloaded)` }))
+  const downloadedNets = networks.filter((x) => x.fetched_at)
+  const pendingNets = networks.filter((x) => !x.fetched_at)
+  const siblingsDownloaded = net?.group_slug ? downloadedNets.filter((x) => x.group_slug === net.group_slug) : []
+  const regionLabel = (x: (typeof networks)[number]) => {
+    const siblings = networks.filter((y) => y.group_slug === x.group_slug).length
+    return siblings > 1 ? x.name : (notes[x.group_slug ?? ""]?.name ?? x.name)
+  }
   const groupNote = net?.group_slug ? notes[net.group_slug]?.note : undefined
 
   return (
     <>
       <PageHeader
-        title="Redlining"
-        description="Redlining means hiking every trail in a region or guide, and tracking what is left. Pick a region below to see your progress."
+        title="Trail progress"
+        description="How much of each region's trails you have hiked, and which ones are left."
         actions={
-          <Button variant="outline" className="h-10 md:h-8" nativeButton={false} render={<Link href={`/map${net ? `?network=${net.slug}` : ""}`} />}>
-            <MapIcon /> Open map
+          <Button variant="outline" className="h-10 md:h-8" nativeButton={false} render={<Link href={`/map${net ? `?network=${net.slug}&person=${lead}` : ""}`} />}>
+            <MapIcon /> View on map
           </Button>
         }
       />
@@ -151,116 +166,86 @@ export default async function RedliningPage({ searchParams }: PageProps<"/redlin
         </Empty>
       )}
 
-      {net?.fetched_at && (
-        <section aria-labelledby="summary-h" className="flex flex-col gap-4 rounded-xl p-4 ring-1 ring-foreground/10 md:p-5">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="summary-h" className="text-base font-medium md:text-lg">
-              {net.name}
-            </h2>
-            <span className="text-sm text-muted-foreground tnum">
-              {mi(net.total_length_mi)} mi · {net.trail_count.toLocaleString("en-US")} trails
-            </span>
+      <div className="flex flex-col gap-3 rounded-xl p-3 ring-1 ring-foreground/10 md:flex-row md:flex-wrap md:items-center md:gap-6 md:p-4">
+        <RedliningControls people={trackedPeople(people, user.person_id, ids).map((p) => ({ id: p.id, name: p.name }))} selected={ids} />
+        {downloadedNets.length > 0 && (
+          <div className="flex flex-col gap-1 md:flex-row md:items-center md:gap-3">
+            <span className="text-xs font-medium text-muted-foreground">Region</span>
+            <ParamSelect
+              param="network"
+              label="Region"
+              value={net?.slug ?? ""}
+              options={downloadedNets.map((x) => ({ value: x.slug, label: `${regionLabel(x)} · ${pctText(cov.get(x.slug)?.find((y) => y.personId === lead)?.percent ?? 0)}` }))}
+              className="w-full md:w-80"
+            />
           </div>
-          <PersonBars people={selected} cov={cov.get(net.slug) ?? []} total={net.total_length_mi} />
-          <p className="text-xs text-muted-foreground">
-            Trails count as hiked automatically when a GPS track covers {Math.round(TRAIL_DONE_SHARE * 100)}% or more of them. You can also mark a trail by hand on the{" "}
-            <Link href={`/map?network=${net.slug}&person=${lead}`} className="font-medium text-primary hover:underline">
-              map
-            </Link>
-            .
-          </p>
-        </section>
-      )}
-
-      <RedliningControls people={trackedPeople(people, user.person_id, ids).map((p) => ({ id: p.id, name: p.name }))} selected={ids} networks={netOptions} network={net?.slug ?? ""} />
-
-      {/* Networks */}
-      <section className="flex flex-col gap-6" aria-labelledby="networks-h">
-        <h2 id="networks-h" className="sr-only">
-          Regions and guides
-        </h2>
-        <h2 className="text-base font-medium">Regions and guides</h2>
-        {[...groups.entries()]
-          .sort((a, b) => Number(b[1].some((x) => x === net)) - Number(a[1].some((x) => x === net)) || Number(b[1].some((x) => x.fetched_at)) - Number(a[1].some((x) => x.fetched_at)))
-          .map(([slug, items]) => {
-          const info = notes[slug]
-          const downloaded = items.filter((x) => x.fetched_at)
-          const multi = items.length > 1
-          const total = downloaded.reduce((a, x) => a + x.total_length_mi, 0)
-          const groupCov: PersonCoverage[] = ids.map((id) => {
-            const c = downloaded.reduce((a, x) => a + (cov.get(x.slug)?.find((y) => y.personId === id)?.coveredMi ?? 0), 0)
-            return { personId: id, coveredMi: Math.round(c * 10) / 10, totalMi: total, percent: total ? Math.round((c / total) * 1000) / 10 : 0, trailsDone: 0 }
-          })
-          return (
-            <div key={slug} className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-end justify-between gap-2">
-                <div className="flex flex-col gap-0.5">
-                  <h3 className="text-base font-medium">{info?.name ?? items[0].name}</h3>
-                  {info?.description && <p className="max-w-2xl text-sm text-muted-foreground">{info.description}</p>}
-                </div>
-                {multi && isAdmin && downloaded.length < items.length && <DownloadNetworkButton slug={slug} name={info?.name ?? slug} size="sm" />}
-              </div>
-              {multi && downloaded.length > 0 && (
-                <div className="flex flex-col gap-3 rounded-xl bg-primary/[0.06] p-4 ring-1 ring-primary/25">
-                  <p className="text-sm font-medium">
-                    All downloaded sections <span className="font-normal text-muted-foreground tnum">· {downloaded.length} of {items.length} sections, {mi(total)} mi</span>
-                  </p>
-                  <PersonBars people={selected} cov={groupCov} total={total} />
-                </div>
-              )}
-              <ul className={cn("grid gap-3", multi ? "sm:grid-cols-2 xl:grid-cols-3" : "max-w-2xl")}>
-                {items.map((x) => (
-                  <li key={x.slug} className={cn("flex flex-col gap-3 rounded-xl p-4 ring-1 ring-foreground/10", net?.slug === x.slug && "ring-2 ring-primary/50")}>
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex min-w-0 flex-col">
-                        <Link href={href({ network: x.slug })} className="font-medium hover:underline">
-                          {x.name}
-                        </Link>
-                        <span className="text-xs text-muted-foreground tnum">
-                          {x.fetched_at ? `${mi(x.total_length_mi)} mi · ${x.trail_count.toLocaleString("en-US")} trails` : "Not downloaded yet"}
-                        </span>
-                      </div>
-                      {x.fetched_at && (
-                        <Link href={`/map?network=${x.slug}&person=${lead}`} aria-label={`${x.name} on the map`} className="-m-2 p-2 text-muted-foreground hover:text-foreground">
-                          <MapIcon className="size-4" />
-                        </Link>
-                      )}
-                    </div>
-                    {x.fetched_at ? (
-                      <PersonBars people={selected} cov={cov.get(x.slug) ?? []} total={x.total_length_mi} compact={multi} />
-                    ) : null}
-                    {isAdmin ? (
-                      <div>
-                        <DownloadNetworkButton slug={x.slug} name={x.name} redownload={!!x.fetched_at} size="sm" />
-                      </div>
-                    ) : (
-                      !x.fetched_at && <p className="text-xs text-muted-foreground">Ask an admin to download this network.</p>
-                    )}
-                  </li>
-                ))}
-              </ul>
-              {info?.note && !multi && (
-                <Alert>
-                  <InfoIcon />
-                  <AlertTitle>Where this data comes from</AlertTitle>
-                  <AlertDescription>{info.note}</AlertDescription>
-                </Alert>
-              )}
-            </div>
-          )
-        })}
-        {groupNote && groups.get(net!.group_slug!)!.length > 1 && (
-          <Alert>
-            <InfoIcon />
-            <AlertTitle>Where this data comes from</AlertTitle>
-            <AlertDescription>{groupNote}</AlertDescription>
-          </Alert>
         )}
-      </section>
+      </div>
+
+      {pendingNets.length > 0 && (
+        <details className="group rounded-xl ring-1 ring-foreground/10">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 text-sm text-muted-foreground [&::-webkit-details-marker]:hidden">
+            <span>
+              {pendingNets.length} more {pendingNets.length === 1 ? "region" : "regions"} available to download
+              {!isAdmin && " (ask an admin)"}
+            </span>
+            {isAdmin && <span className="font-medium text-primary group-open:hidden">Show</span>}
+            {isAdmin && <span className="hidden font-medium text-primary group-open:inline">Hide</span>}
+          </summary>
+          {isAdmin && (
+            <ul className="flex flex-col divide-y px-4 pb-2">
+              {pendingNets.map((x) => (
+                <li key={x.slug} className="flex min-h-11 items-center justify-between gap-2 py-1.5 text-sm">
+                  <span className="min-w-0 truncate">{x.name}</span>
+                  <DownloadNetworkButton slug={x.slug} name={x.name} size="sm" />
+                </li>
+              ))}
+            </ul>
+          )}
+        </details>
+      )}
 
       {/* Detail for the selected network */}
       {net && net.fetched_at && (
         <>
+        {net?.fetched_at && (
+          <section aria-labelledby="summary-h" className="flex flex-col gap-4 rounded-xl p-4 ring-1 ring-foreground/10 md:p-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id="summary-h" className="text-base font-medium md:text-lg">
+                {regionLabel(net)}
+              </h2>
+              <span className="text-sm text-muted-foreground tnum">
+                {mi(net.total_length_mi)} mi · {net.trail_count.toLocaleString("en-US")} trails
+              </span>
+            </div>
+            <PersonBars people={selected} cov={cov.get(net.slug) ?? []} total={net.total_length_mi} />
+            {isAdmin && (
+              <div className="flex flex-wrap items-center gap-2">
+                <DeleteNetworkButton slug={net.slug} name={regionLabel(net)} manualMarks={manualMarkCount([net.slug])} />
+                {siblingsDownloaded.length > 1 && net.group_slug && (
+                  <DeleteNetworkButton
+                    slug={net.group_slug}
+                    name={`all ${siblingsDownloaded.length} downloaded ${notes[net.group_slug]?.name ?? "region"} sections`}
+                    manualMarks={manualMarkCount(siblingsDownloaded.map((x) => x.slug))}
+                    label={`Delete all ${siblingsDownloaded.length} sections`}
+                  />
+                )}
+              </div>
+            )}
+            <details className="group text-xs text-muted-foreground">
+              <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 font-medium text-foreground [&::-webkit-details-marker]:hidden">
+                <InfoIcon className="size-3.5" /> How is this counted?
+              </summary>
+              <p className="mt-2 max-w-prose">
+                A GPS track on one of your hikes marks the trails it follows as hiked. A trail counts as done once {Math.round(TRAIL_DONE_SHARE * 100)}% or more of it is covered. You can also mark a trail by hand on the{" "}
+                <Link href={`/map?network=${net.slug}&person=${lead}`} className="font-medium text-primary hover:underline">
+                  map
+                </Link>
+                .
+              </p>
+            </details>
+          </section>
+        )}
           {n >= 2 && (
             <section aria-labelledby="both-h" className="flex flex-col gap-4 rounded-xl bg-primary/[0.06] p-4 ring-1 ring-primary/25 md:p-5">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -274,7 +259,7 @@ export default async function RedliningPage({ searchParams }: PageProps<"/redlin
                   <p className="text-sm text-muted-foreground tnum">
                     {everyone.rows.length} trails nobody has finished. The longest ones:
                   </p>
-                  <ul className="grid divide-y rounded-lg bg-background ring-1 ring-foreground/10 md:grid-cols-2 md:divide-y-0 md:[&>li]:border-b xl:grid-cols-3">
+                  <ul className="grid grid-cols-1 divide-y rounded-lg bg-background ring-1 ring-foreground/10 md:grid-cols-2 md:divide-y-0 md:[&>li]:border-b xl:grid-cols-3">
                     {[...everyone.rows]
                       .sort((a, b) => b.neededByAllMi - a.neededByAllMi)
                       .slice(0, 12)
@@ -299,7 +284,7 @@ export default async function RedliningPage({ searchParams }: PageProps<"/redlin
                       <span className="font-normal text-primary group-open:hidden">Show</span>
                       <span className="hidden font-normal text-primary group-open:inline">Hide</span>
                     </summary>
-                    <ul className="mt-1 grid divide-y rounded-lg bg-background ring-1 ring-foreground/10 md:grid-cols-2 md:divide-y-0 md:[&>li]:border-b xl:grid-cols-3">
+                    <ul className="mt-1 grid grid-cols-1 divide-y rounded-lg bg-background ring-1 ring-foreground/10 md:grid-cols-2 md:divide-y-0 md:[&>li]:border-b xl:grid-cols-3">
                       {g.rows.slice(0, 30).map((t) => (
                         <li key={t.id} className="flex min-h-10 items-center justify-between gap-3 px-4 py-2">
                           <span className="min-w-0 truncate">{t.name}</span>
@@ -316,63 +301,88 @@ export default async function RedliningPage({ searchParams }: PageProps<"/redlin
           <section aria-labelledby="trails-h" className="flex flex-col gap-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 id="trails-h" className="text-base font-medium">
-                Trails in {net.name} <span className="text-sm font-normal text-muted-foreground tnum">{trails.length.toLocaleString("en-US")}</span>
+                {showFinished ? "All trails" : "Trails left"} <span className="text-sm font-normal text-muted-foreground tnum">{matching.length.toLocaleString("en-US")}</span>
               </h2>
               <p className="flex items-center gap-3 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1"><span className="inline-block size-2 rounded-full bg-done" /> Done ({Math.round(TRAIL_DONE_SHARE * 100)}%+ hiked)</span>
-                <span className="flex items-center gap-1"><span className="inline-block size-2 rounded-full bg-muted-foreground/40" /> Remaining</span>
               </p>
             </div>
-            {trails.length === 0 && (
+            <TrailFilters query={query} showFinished={showFinished} finishedCount={finishedCount} />
+            {matching.length === 0 && (
               <Empty className="border">
                 <EmptyHeader>
-                  <EmptyTitle>No trails in this region</EmptyTitle>
-                  <EmptyDescription>Try re-downloading it, or pick another region.</EmptyDescription>
+                  <EmptyTitle>{query ? "No trails match that search" : trails.length === 0 ? "No trails in this region" : "Every trail here is finished"}</EmptyTitle>
+                  <EmptyDescription>
+                    {query ? "Try a shorter name, or switch on \"Show finished\"." : trails.length === 0 ? "Try re-downloading it, or pick another region." : "Switch on \"Show finished\" to see them."}
+                  </EmptyDescription>
                 </EmptyHeader>
               </Empty>
             )}
-            <div className="overflow-hidden rounded-xl ring-1 ring-foreground/10">
-              <div
-                className="hidden items-center gap-4 border-b bg-muted/50 px-4 py-2.5 text-xs font-medium text-muted-foreground md:grid"
-                style={{ gridTemplateColumns: `minmax(0,2fr) 5rem repeat(${ids.length}, minmax(0,1fr)) 5rem` }}
-              >
-                {sortLink("name", "Trail")}
-                {sortLink("length", "Length", "justify-end")}
-                {selected.map((p, i) => (
-                  <span key={p.id}>{i === 0 ? sortLink("pct", p.name) : p.name}</span>
-                ))}
-                {sortLink("left", "Still needed", "justify-end text-right")}
-              </div>
-              <ul className="divide-y">
-                {shown.map((t) => (
-                  <li key={t.id} className="px-4 py-2.5 md:min-h-12">
-                    <div className="grid items-center gap-x-4 gap-y-1.5 md:min-h-8 md:[grid-template-columns:var(--cols)]" style={{ ["--cols" as string]: `minmax(0,2fr) 5rem repeat(${ids.length}, minmax(0,1fr)) 5rem` }}>
-                      <Link href={`/map?network=${net.slug}&person=${lead}`} className="min-w-0 truncate text-sm font-medium hover:underline">
-                        {t.name}
-                      </Link>
-                      <span className="text-sm text-muted-foreground tnum md:text-right">{t.lengthMi.toFixed(1)} mi</span>
-                      {selected.map((p) => {
-                        const c = t.byPerson[p.id]
-                        return (
-                          <div key={p.id} className="flex items-center gap-2" title={`${p.name}: ${c.coveredMi} mi`}>
-                            <ProgressBar done={c.percent} total={100} label={`${p.name} on ${t.name}`} className="min-w-0 flex-1" />
-                            <span className={cn("w-9 shrink-0 text-right text-xs tnum", c.share >= TRAIL_DONE_SHARE ? "font-medium text-done" : "text-muted-foreground")}>{c.percent}%</span>
+            {matching.length > 0 && (
+              <div className="overflow-hidden rounded-xl ring-1 ring-foreground/10">
+                <div
+                  className="hidden items-center gap-4 border-b bg-muted/50 px-4 py-2.5 text-xs font-medium text-muted-foreground md:grid"
+                  style={{ gridTemplateColumns: `minmax(0,2fr) 5rem repeat(${ids.length}, minmax(0,1fr)) 5rem` }}
+                >
+                  {sortLink("name", "Trail")}
+                  {sortLink("length", "Length", "justify-end")}
+                  {selected.map((p, i) => (
+                    <span key={p.id}>{i === 0 ? sortLink("pct", p.name) : p.name}</span>
+                  ))}
+                  {sortLink("left", "Left to hike", "justify-end text-right")}
+                </div>
+                <ul className="divide-y">
+                  {shown.map((t) => {
+                    const finished = isFinished(t)
+                    const mapHref = `/map?network=${net.slug}&person=${lead}&trail=${t.id}`
+                    return (
+                      <li key={t.id} className="px-4 py-2.5 md:min-h-12">
+                        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 md:min-h-8 md:[grid-template-columns:var(--cols)]" style={{ ["--cols" as string]: `minmax(0,2fr) 5rem repeat(${ids.length}, minmax(0,1fr)) 5rem` }}>
+                          <div className="flex min-w-0 items-baseline gap-2 md:order-1">
+                            <Link href={mapHref} className="min-w-0 truncate text-sm font-medium hover:underline" title="Show on map">
+                              {t.name}
+                            </Link>
+                            <MapPinIcon className="hidden size-3 shrink-0 translate-y-0.5 text-muted-foreground md:block" aria-hidden />
+                            {t.neededByAllMi < t.lengthMi - 0.05 && <span className="shrink-0 text-xs text-muted-foreground tnum md:hidden">{t.lengthMi.toFixed(1)} mi</span>}
                           </div>
-                        )
-                      })}
-                      <span className="text-sm text-muted-foreground tnum md:text-right">{t.neededByAllMi > 0 ? `${t.neededByAllMi.toFixed(1)} mi` : "done"}</span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            {!showAll && trails.length > PAGE && (
+                          <span className="hidden text-sm text-muted-foreground tnum md:order-2 md:block md:text-right">{t.lengthMi.toFixed(1)} mi</span>
+                          <span className={cn("text-right text-sm tnum md:order-4", finished ? "flex items-center justify-end gap-1 text-done" : "text-muted-foreground")}>
+                            {finished ? <><CheckIcon className="size-3.5" /> Done</> : t.neededByAllMi > 0 ? `${t.neededByAllMi.toFixed(1)} mi left` : "Partly done"}
+                          </span>
+                          <div className="col-span-2 flex flex-col gap-1 md:contents">
+                            {selected.map((p) => {
+                              const c = t.byPerson[p.id]
+                              return (
+                                <div key={p.id} className="flex items-center gap-2 md:order-3" title={`${p.name}: ${c.coveredMi} mi`}>
+                                  {selected.length > 1 && <span className="w-12 shrink-0 truncate text-xs text-muted-foreground md:hidden">{p.name}</span>}
+                                  <ProgressBar done={c.percent} total={100} label={`${p.name} on ${t.name}`} className="min-w-0 flex-1" />
+                                  <span className={cn("w-9 shrink-0 text-right text-xs tnum", c.share >= TRAIL_DONE_SHARE ? "font-medium text-done" : "text-muted-foreground")}>{c.percent}%</span>
+                                </div>
+                              )
+                            })}
+                          </div>
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            )}
+            {!showAll && matching.length > PAGE && (
               <Link href={href({ all: "1" })} className="text-sm font-medium text-primary hover:underline">
-                Show all {trails.length.toLocaleString("en-US")} trails
+                Show all {matching.length.toLocaleString("en-US")} trails
               </Link>
             )}
           </section>
         </>
+      )}
+      {groupNote && (
+        <details className="group rounded-xl ring-1 ring-foreground/10">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 text-sm font-medium [&::-webkit-details-marker]:hidden">
+            <InfoIcon className="size-4 text-muted-foreground" /> Where this data comes from
+          </summary>
+          <p className="px-4 pb-3 text-sm text-muted-foreground">{groupNote}</p>
+        </details>
       )}
     </>
   )

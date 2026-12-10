@@ -1,4 +1,4 @@
-import { BarChart3Icon, CalendarCheckIcon, PlugIcon, BookOpenIcon, DatabaseIcon, UserRoundIcon, WatchIcon, GitCompareArrowsIcon, HomeIcon, ListChecksIcon, MapIcon, MapPinnedIcon, SettingsIcon, UsersIcon } from "lucide-react"
+import { BarChart3Icon, CalendarCheckIcon, PlugIcon, BookOpenIcon, DatabaseIcon, UserRoundIcon, WatchIcon, GitCompareArrowsIcon, HomeIcon, ListChecksIcon, MapIcon, MapPinnedIcon, RouteIcon, SettingsIcon, UsersIcon } from "lucide-react"
 
 export const NAV_MAIN = [
   { href: "/", label: "Dashboard", short: "Home", icon: HomeIcon },
@@ -6,6 +6,7 @@ export const NAV_MAIN = [
   { href: "/lists", label: "Lists", short: "Lists", icon: ListChecksIcon },
   { href: "/planned", label: "Planned", short: "Planned", icon: CalendarCheckIcon },
   { href: "/map", label: "Map", short: "Map", icon: MapIcon },
+  { href: "/redlining", label: "Trail progress", short: "Trails", icon: RouteIcon },
   { href: "/stats", label: "Stats", short: "Stats", icon: BarChart3Icon },
   { href: "/compare", label: "Compare", short: "Compare", icon: GitCompareArrowsIcon },
 ] as const
