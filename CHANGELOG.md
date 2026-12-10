@@ -5,7 +5,7 @@ All notable changes to HikeLog are documented here. The format follows [Keep a C
 ## [Unreleased]
 
 ### Added
-- MCP server at `/mcp` (streamable HTTP, same container and port) so AI clients can connect by URL. Tools: list/get hikes, search peaks, list peak lists and people, peak list progress, and log a hike. Authenticated with a HikeLog API token or an optional `MCP_TOKEN` env var.
+- MCP server at `/mcp` (streamable HTTP, same container and port) so AI clients can connect by URL. Tools: list/get hikes, search peaks, list peak lists and people, peak list progress, and log a hike. Authenticated with a HikeLog API token or an optional `MCP_TOKEN` env var. A new Settings > MCP page shows the URL, a copyable Claude Code command, the tools and whether `MCP_TOKEN` is set.
 
 ## [0.2.0] - 2026-11-22
 

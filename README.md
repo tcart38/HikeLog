@@ -113,6 +113,8 @@ HikeLog serves a [Model Context Protocol](https://modelcontextprotocol.io) serve
 <APP_URL>/mcp          e.g. http://localhost:3000/mcp
 ```
 
+The URL, a copyable connect command and the tool list are also shown in **Settings > MCP**.
+
 Authenticate with `Authorization: Bearer <token>`: a HikeLog API token (**Settings > API tokens**) or, if you set `MCP_TOKEN`, that value. Requests without a valid token get `401`.
 
 Claude Code: `claude mcp add --transport http hikelog http://localhost:3000/mcp --header "Authorization: Bearer hk_..."`
