@@ -9,7 +9,7 @@ import { PersonSwitcher } from "@/components/url-controls"
 import { one } from "@/lib/format"
 import { UserPrefs, listVisibility } from "@/lib/prefs"
 import { allListsProgress } from "@/lib/progress"
-import { listPeople, requireUser } from "@/lib/queries"
+import { listPeople, requireUser, trackedPeople } from "@/lib/queries"
 
 export const metadata: Metadata = { title: "Lists" }
 
@@ -38,7 +38,7 @@ export default async function ListsPage({ searchParams }: PageProps<"/lists">) {
         description={person ? `Lists ${person.name} has started` : undefined}
         actions={
           <>
-            {personId ? <PersonSwitcher value={personId} people={people} /> : null}
+            {personId ? <PersonSwitcher value={personId} people={trackedPeople(people, user.person_id, [personId])} /> : null}
             <Button variant="outline" className="h-10 md:h-8" nativeButton={false} render={<Link href="/settings/lists" />}>
               <SettingsIcon /> Manage lists
             </Button>

@@ -28,6 +28,9 @@ export function verifyPassword(pw: string, stored: string): boolean {
   return crypto.timingSafeEqual(expected, actual)
 }
 
+/** Stored for accounts without a password. Never matches verifyPassword, so they can't sign in with one. */
+const NO_PASSWORD = "none"
+
 const sha256 = (v: string) => crypto.createHash("sha256").update(v).digest("hex")
 
 // ---------- users ----------
@@ -35,23 +38,135 @@ export function userCount(): number {
   return get<{ n: number }>("SELECT COUNT(*) n FROM users")!.n
 }
 
-/** Self-registration is open only when there are no users yet or ALLOW_SIGNUP=true. */
+const SELF_SIGNUP_KEY = "self_signup"
+
+/**
+ * Whether anyone may create their own account. An admin setting (stored in `meta`) wins;
+ * until one is saved, ALLOW_SIGNUP=true keeps working as the default. Off otherwise.
+ */
+export function selfSignupEnabled(): boolean {
+  const row = get<{ value: string }>("SELECT value FROM meta WHERE key = ?", SELF_SIGNUP_KEY)
+  return row ? row.value === "1" : process.env.ALLOW_SIGNUP === "true"
+}
+
+export function setSelfSignupEnabled(on: boolean) {
+  run(
+    "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+    SELF_SIGNUP_KEY,
+    on ? "1" : "0"
+  )
+}
+
+/** Sign-up is open for the first-run admin account, or while the admin setting is on (password mode only). */
 export function signupOpen(): boolean {
-  return userCount() === 0 || process.env.ALLOW_SIGNUP === "true"
+  return userCount() === 0 || (authMode() === "password" && selfSignupEnabled())
+}
+
+// ---------- authentication mode ----------
+/**
+ * - `password`: users sign in with a password (the default, and how HikeLog always worked).
+ * - `users`: several users, no passwords. The sign-in page is a "who's hiking?" picker.
+ * - `none`: no sign-in at all. Everyone acts as one admin account.
+ */
+export const AUTH_MODES = ["password", "users", "none"] as const
+export type AuthMode = (typeof AUTH_MODES)[number]
+
+const AUTH_MODE_KEY = "auth_mode"
+const AUTH_NONE_USER_KEY = "auth_none_user"
+
+function envAuthMode(): AuthMode | null {
+  const v = process.env.AUTH_MODE?.trim().toLowerCase()
+  return (AUTH_MODES as readonly string[]).includes(v ?? "") ? (v as AuthMode) : null
+}
+
+/** True when AUTH_MODE is set in the environment: it wins over the saved setting and cannot be changed in the app. */
+export function authModeLocked(): boolean {
+  return envAuthMode() !== null
+}
+
+/** Effective mode: AUTH_MODE env (recovery switch), else the admin's saved setting, else `password`. */
+export function authMode(): AuthMode {
+  const env = envAuthMode()
+  if (env) return env
+  const row = get<{ value: string }>("SELECT value FROM meta WHERE key = ?", AUTH_MODE_KEY)
+  return (AUTH_MODES as readonly string[]).includes(row?.value ?? "") ? (row!.value as AuthMode) : "password"
+}
+
+/** The mode saved in the app, ignoring the env override. */
+export function savedAuthMode(): AuthMode {
+  const row = get<{ value: string }>("SELECT value FROM meta WHERE key = ?", AUTH_MODE_KEY)
+  return (AUTH_MODES as readonly string[]).includes(row?.value ?? "") ? (row!.value as AuthMode) : "password"
+}
+
+export class AuthModeError extends Error {
+  constructor(message: string, public status = 409) {
+    super(message)
+  }
+}
+
+/** Does this account have a password it can sign in with? (Accounts made in a no-password mode don't.) */
+export function hasPassword(userId: number): boolean {
+  const row = get<{ password_hash: string }>("SELECT password_hash FROM users WHERE id = ?", userId)
+  return !!row && row.password_hash.startsWith("scrypt$")
+}
+
+/**
+ * Save the auth mode. Refuses to lock the admin out: switching to `password` needs the acting
+ * admin to have a password. (Recovery if it ever goes wrong: start with AUTH_MODE=none.)
+ */
+export function setAuthMode(mode: AuthMode, actor: User) {
+  if (authModeLocked()) throw new AuthModeError("The mode is fixed by the AUTH_MODE environment variable.")
+  if (!actor.is_admin) throw new AuthModeError("Admin only", 403)
+  if (mode === "password" && !hasPassword(actor.id))
+    throw new AuthModeError("Set a password for your own account first (Settings > Account > Password), or you would be locked out.")
+  run(
+    "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+    AUTH_MODE_KEY,
+    mode
+  )
+}
+
+/** Account that everyone acts as in `none` mode: the chosen one if it is still an admin, else the first admin. */
+export function noAuthUser(): User | null {
+  const chosen = get<{ value: string }>("SELECT value FROM meta WHERE key = ?", AUTH_NONE_USER_KEY)
+  const cols = "id, username, is_admin, person_id, created_at"
+  if (chosen) {
+    const u = get<User>(`SELECT ${cols} FROM users WHERE id = ? AND is_admin = 1`, Number(chosen.value))
+    if (u) return u
+  }
+  return get<User>(`SELECT ${cols} FROM users WHERE is_admin = 1 ORDER BY id LIMIT 1`) ?? null
+}
+
+export function setNoAuthUser(userId: number) {
+  const u = get<{ is_admin: number }>("SELECT is_admin FROM users WHERE id = ?", userId)
+  if (!u) throw new AuthModeError("User not found", 404)
+  if (!u.is_admin) throw new AuthModeError("The account used when there is no sign-in must be an admin.")
+  run(
+    "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+    AUTH_NONE_USER_KEY,
+    String(userId)
+  )
 }
 
 /**
  * Create a user. Also creates (or links) a person with the given display name,
  * since every account hikes as a person. First user is admin.
  */
-export function createUser(username: string, password: string, displayName?: string, isAdmin?: boolean): User {
+export function createUser(
+  username: string,
+  password: string | undefined,
+  displayName?: string,
+  isAdmin?: boolean,
+  opts: { linkExistingPerson?: boolean } = {}
+): User {
+  const link = opts.linkExistingPerson ?? true
   return tx((d) => {
     const first = (d.prepare("SELECT COUNT(*) n FROM users").get() as { n: number }).n === 0
     const name = (displayName || username).trim()
-    let person = d.prepare("SELECT id FROM people WHERE name = ? COLLATE NOCASE").get(name) as
+    let person = (link ? d.prepare("SELECT id FROM people WHERE name = ? COLLATE NOCASE").get(name) : undefined) as
       | { id: number }
       | undefined
-    if (person) {
+    if (person && link) {
       const taken = d.prepare("SELECT 1 FROM users WHERE person_id = ?").get(person.id)
       if (taken) person = undefined
     }
@@ -61,7 +176,7 @@ export function createUser(username: string, password: string, displayName?: str
     const id = Number(
       d
         .prepare("INSERT INTO users (username, password_hash, is_admin, person_id) VALUES (?, ?, ?, ?)")
-        .run(username.trim(), hashPassword(password), first || isAdmin ? 1 : 0, personId).lastInsertRowid
+        .run(username.trim(), password ? hashPassword(password) : NO_PASSWORD, first || isAdmin ? 1 : 0, personId).lastInsertRowid
     )
     d.prepare("UPDATE people SET created_by = COALESCE(created_by, ?) WHERE id = ?").run(id, personId)
     return d.prepare("SELECT id, username, is_admin, person_id, created_at FROM users WHERE id = ?").get(id) as User
@@ -170,6 +285,7 @@ function userForApiToken(token: string): User | null {
 // ---------- request auth ----------
 /** Current user from session cookie (server components, route handlers). */
 export async function currentUser(): Promise<User | null> {
+  if (authMode() === "none") return noAuthUser()
   const c = await cookies()
   const token = c.get(SESSION_COOKIE)?.value
   return token ? userForSession(token) : null
@@ -189,6 +305,7 @@ export async function authenticate(req: Request): Promise<AuthResult | null> {
   }
   const user = await currentUser()
   if (!user) return null
+  // Same-origin check also covers `none` mode, where there is no cookie but a browser could be tricked into posting.
   if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && !sameOrigin(req)) return null
   return { user, via: "session" }
 }

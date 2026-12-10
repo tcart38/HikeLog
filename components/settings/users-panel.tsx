@@ -15,7 +15,7 @@ import { api } from "@/lib/client/api"
 
 type U = { id: number; username: string; is_admin: number; personName: string | null }
 
-export function UsersPanel({ users, currentId }: { users: U[]; currentId: number }) {
+export function UsersPanel({ users, currentId, needsPassword = true }: { users: U[]; currentId: number; needsPassword?: boolean }) {
   const router = useRouter()
   const [open, setOpen] = React.useState(false)
   const [pending, setPending] = React.useState(false)
@@ -30,7 +30,7 @@ export function UsersPanel({ users, currentId }: { users: U[]; currentId: number
       await api("/api/v1/users", {
         body: {
           username: String(f.get("username")).trim(),
-          password: String(f.get("password")),
+          password: needsPassword ? String(f.get("password")) : undefined,
           displayName: String(f.get("displayName") ?? "").trim() || undefined,
           isAdmin: f.get("isAdmin") === "on",
         },
@@ -81,7 +81,7 @@ export function UsersPanel({ users, currentId }: { users: U[]; currentId: number
           <form onSubmit={create} className="grid gap-4">
             <DialogHeader>
               <DialogTitle>Add an account</DialogTitle>
-              <DialogDescription>Give your partner or a friend their own login. They&apos;ll also appear as a person on hikes.</DialogDescription>
+              <DialogDescription>Give your partner or a friend their own account. They&apos;ll also appear as a person on hikes.</DialogDescription>
             </DialogHeader>
             <FieldGroup>
               <Field>
@@ -93,10 +93,12 @@ export function UsersPanel({ users, currentId }: { users: U[]; currentId: number
                 <FieldLabel htmlFor="u-username">Username</FieldLabel>
                 <Input id="u-username" name="username" required minLength={3} autoCapitalize="none" className="h-11 md:h-8" />
               </Field>
-              <Field>
-                <FieldLabel htmlFor="u-password">Password</FieldLabel>
-                <Input id="u-password" name="password" type="password" required minLength={8} autoComplete="new-password" className="h-11 md:h-8" />
-              </Field>
+              {needsPassword && (
+                <Field>
+                  <FieldLabel htmlFor="u-password">Password</FieldLabel>
+                  <Input id="u-password" name="password" type="password" required minLength={8} autoComplete="new-password" className="h-11 md:h-8" />
+                </Field>
+              )}
               <label className="flex min-h-10 items-center gap-2 text-sm">
                 <Switch name="isAdmin" /> Admin
               </label>

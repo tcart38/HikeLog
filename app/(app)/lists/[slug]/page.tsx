@@ -15,7 +15,7 @@ import { CONDITION_LABEL, monthSeason, one, parseView, type View } from "@/lib/f
 import { UserPrefs } from "@/lib/prefs"
 import { listPlans } from "@/lib/planned"
 import { getList, listProgress, tally, type Mode } from "@/lib/progress"
-import { listPeople, peakCells, requireUser, type PeakCells } from "@/lib/queries"
+import { listPeople, peakCells, requireUser, trackedPeople, type PeakCells } from "@/lib/queries"
 import { MONTH_LABEL, SEASON_LABEL, SEASONS } from "@/lib/seasons"
 
 export async function generateMetadata({ params }: PageProps<"/lists/[slug]">): Promise<Metadata> {
@@ -152,7 +152,7 @@ export default async function ListPage({ params, searchParams }: PageProps<"/lis
           )}
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <PersonSwitcher value={personId} people={people} />
+          <PersonSwitcher value={personId} people={trackedPeople(people, user.person_id, [personId])} />
           <LeftOnlySwitch checked={leftOnly} />
         </div>
       </div>
