@@ -10,6 +10,7 @@ All notable changes to HikeLog are documented here. The format follows [Keep a C
 - REST API `/api/v1/planned-hikes` (list, create, get, edit, mark done / reopen, delete), documented in the OpenAPI spec. A peak can be in only one open plan per person.
 - A plan can be tied to a season: "Any season" (default) counts in every view, "Winter" counts only toward the Winter view. The same peak may be in one any-season plan and one winter plan.
 - The Planned hikes card on list pages is a compact one-line summary with a "Plan a hike" button, collapsed by default and placed below the list; expand it to see plans and unplanned items. The open/closed choice is remembered per browser, per list. The "left" count follows the list's own total (electives only count up to the number the list asks for) and says "trails" on trail lists.
+- Plans can be edited (name, date, season, peaks, notes) or deleted from the Planned page as well as from the list page card.
 - Database migrations 6 and 7 (new `planned_hikes` and `planned_hike_peaks` tables, then a `season` column; existing data untouched).
 
 ## [0.2.0] - 2026-11-22

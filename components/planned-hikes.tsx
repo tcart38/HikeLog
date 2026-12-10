@@ -632,3 +632,40 @@ export function PlannedHikesPanel({
     </Card>
   )
 }
+
+/** Plans on the Planned page, each editable (name, date, season, peaks, notes) or deletable. */
+export function PlanList({
+  personId,
+  personName,
+  plans,
+  candidates,
+  editable = true,
+}: {
+  personId: number
+  personName: string
+  plans: PlannedHike[]
+  /** Every peak that could go in a plan; the server rejects peaks already in another plan. */
+  candidates: CandidatePeak[]
+  editable?: boolean
+}) {
+  const [editing, setEditing] = React.useState<PlannedHike | null>(null)
+  return (
+    <>
+      {plans.map((p) => (
+        <PlanItem
+          key={p.id}
+          plan={p}
+          onEdit={editable ? setEditing : undefined}
+        />
+      ))}
+      <PlanDialog
+        open={editing !== null}
+        onOpenChange={(o) => !o && setEditing(null)}
+        personId={personId}
+        personName={personName}
+        candidates={candidates}
+        plan={editing ?? undefined}
+      />
+    </>
+  )
+}

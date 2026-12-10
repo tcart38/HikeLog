@@ -3,13 +3,13 @@ import Link from "next/link"
 import { ListChecksIcon } from "lucide-react"
 
 import { PageHeader } from "@/components/page-header"
-import { PlanItem } from "@/components/planned-hikes"
+import { PlanList } from "@/components/planned-hikes"
 import { PersonSwitcher } from "@/components/url-controls"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle, EmptyContent } from "@/components/ui/empty"
 import { Button } from "@/components/ui/button"
 import { one } from "@/lib/format"
 import { listPlans } from "@/lib/planned"
-import { listPeople, requireUser } from "@/lib/queries"
+import { listPeople, peakOptions, requireUser } from "@/lib/queries"
 
 export const metadata: Metadata = { title: "Planned hikes" }
 
@@ -22,6 +22,7 @@ export default async function PlannedPage({ searchParams }: PageProps<"/planned"
   const person = people.find((p) => p.id === personId)
   const open = personId ? listPlans(personId) : []
   const done = personId ? listPlans(personId, { done: true }) : []
+  const candidates = peakOptions().map(({ id, name, elevationFt }) => ({ id, name, elevationFt }))
   const peaks = open.reduce((n, p) => n + p.peaks.length, 0)
 
   return (
@@ -46,18 +47,14 @@ export default async function PlannedPage({ searchParams }: PageProps<"/planned"
         </Empty>
       ) : (
         <div className="flex flex-col gap-2">
-          {open.map((p) => (
-            <PlanItem key={p.id} plan={p} />
-          ))}
+          <PlanList personId={personId!} personName={person!.name} plans={open} candidates={candidates} />
         </div>
       )}
 
       {done.length > 0 && (
         <section className="flex flex-col gap-2">
           <h2 className="text-sm font-medium text-muted-foreground">Done ({done.length})</h2>
-          {done.map((p) => (
-            <PlanItem key={p.id} plan={p} />
-          ))}
+          <PlanList personId={personId!} personName={person!.name} plans={done} candidates={candidates} editable={false} />
         </section>
       )}
     </>
