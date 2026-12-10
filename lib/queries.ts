@@ -49,19 +49,20 @@ export type PeakOption = {
   elevationFt: number | null
   state: string | null
   lists: string[] // list slugs
+  kind?: "peak" | "trail"
 }
 
 /** Every peak with the lists it belongs to, for the hike-form picker. */
 export function peakOptions(): PeakOption[] {
-  const peaks = all<{ id: number; name: string; elevation_ft: number | null; state: string | null }>(
-    "SELECT id, name, elevation_ft, state FROM peaks ORDER BY elevation_ft DESC, name"
+  const peaks = all<{ id: number; name: string; elevation_ft: number | null; state: string | null; kind: string }>(
+    "SELECT id, name, elevation_ft, state, kind FROM peaks ORDER BY elevation_ft DESC, name"
   )
   const mem = all<{ peak_id: number; slug: string }>(
     "SELECT lp.peak_id, l.slug FROM list_peaks lp JOIN lists l ON l.id = lp.list_id"
   )
   const by = new Map<number, string[]>()
   for (const m of mem) (by.get(m.peak_id) ?? by.set(m.peak_id, []).get(m.peak_id)!).push(m.slug)
-  return peaks.map((p) => ({ id: p.id, name: p.name, elevationFt: p.elevation_ft, state: p.state, lists: by.get(p.id) ?? [] }))
+  return peaks.map((p) => ({ id: p.id, name: p.name, elevationFt: p.elevation_ft, state: p.state, lists: by.get(p.id) ?? [], kind: p.kind === "trail" ? "trail" : "peak" }))
 }
 
 export type PeakDetail = {

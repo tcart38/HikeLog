@@ -14,6 +14,9 @@ All notable changes to HikeLog are documented here. The format follows [Keep a C
 - The Planned hikes card on list pages can be collapsed; the choice is remembered per browser.
 - Database migrations 6 and 7 (new `planned_hikes` and `planned_hike_peaks` tables, then a `season` column; existing data untouched).
 
+### Changed
+- Trails (e.g. the Terrifying 25) are no longer picked through the peak picker. The hike form has a separate **Trails** field, shown only when trail lists exist, and trail wording ("Add trails", "No trails on this list") replaces peak wording. Peaks and trails stay in one selection, so list progress is unchanged.
+
 ## [0.2.0] - 2026-11-22
 
 ### Added
