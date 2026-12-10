@@ -112,6 +112,9 @@ export default async function ListPage({ params, searchParams }: PageProps<"/lis
   const asCandidate = (p: (typeof leftPeaks)[number]) => ({ id: p.id, name: p.name, elevationFt: p.elevation_ft })
   const unplanned = leftPeaks.filter((p) => !inActive.has(p.id)).map(asCandidate)
   const candidates = leftPeaks.filter((p) => !plannedElsewhere.has(p.id)).map(asCandidate)
+  // "Left" is what the list still asks for: with "pick N" electives that is fewer than the open items.
+  const leftCount = Math.max(0, counted.total - counted.completed)
+  const isTrailList = prog.peaks.length > 0 && prog.peaks.every((p) => p.kind === "trail")
   const doneIds = prog.peaks.filter((_, i) => allRows[i].credit >= units).map((p) => p.id)
   const sources = (JSON.parse(list.sources_json || "[]") as { title: string; url: string }[]).filter((s) => s.url)
 
@@ -159,6 +162,12 @@ export default async function ListPage({ params, searchParams }: PageProps<"/lis
 
       {enabled.length > 1 && <ViewTabs value={view} views={enabled} />}
 
+      <PeakMatrix
+        columns={columns}
+        rows={rows}
+        emptyLabel={leftOnly ? `${person.name} has done every peak in this view.` : "No peaks on this list."}
+      />
+
       <PlannedHikesPanel
         personId={personId}
         personName={person.name}
@@ -166,15 +175,11 @@ export default async function ListPage({ params, searchParams }: PageProps<"/lis
         doneIds={doneIds}
         unplanned={unplanned}
         candidates={candidates}
-        leftCount={leftPeaks.length}
+        leftCount={leftCount}
+        listSlug={list.slug}
+        unit={isTrailList ? "trail" : "peak"}
         defaultSeason={view === "winter" ? "winter" : null}
         noun={viewNoun}
-      />
-
-      <PeakMatrix
-        columns={columns}
-        rows={rows}
-        emptyLabel={leftOnly ? `${person.name} has done every peak in this view.` : "No peaks on this list."}
       />
 
       {(list.description || list.criteria || list.notes || sources.length > 0) && (
