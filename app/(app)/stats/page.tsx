@@ -15,7 +15,7 @@ import { StreaksFunCard } from "@/components/stats/streaks-fun"
 import { WinterBarsCard } from "@/components/stats/winter-bars"
 import { YearBarsCard } from "@/components/stats/year-bars"
 import { one } from "@/lib/format"
-import { listPeople, requireUser } from "@/lib/queries"
+import { listPeople, requireUser, trackedPeople } from "@/lib/queries"
 import { getStats } from "@/lib/stats"
 
 export const metadata: Metadata = { title: "Stats" }
@@ -48,7 +48,7 @@ export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
       <PageHeader
         title={`${first}'s stats`}
         description={compare ? `${core.person.name} against ${compare.person.name}, where a comparison makes sense.` : "How the hiking is going, and how close each list is to done."}
-        actions={<StatsControls personId={core.person.id} withId={compare?.person.id ?? null} year={core.year} people={people.map((p) => ({ id: p.id, name: p.name, canCompare: p.can_compare }))} years={core.years} />}
+        actions={<StatsControls personId={core.person.id} withId={compare?.person.id ?? null} year={core.year} people={trackedPeople(people, user.person_id, [core.person.id, compare?.person.id]).map((p) => ({ id: p.id, name: p.name, canCompare: p.can_compare }))} years={core.years} />}
       />
 
       {core.kpis.hikes === 0 ? (
