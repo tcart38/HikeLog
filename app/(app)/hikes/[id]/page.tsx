@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowLeftIcon, MapIcon, PencilIcon, TriangleAlertIcon } from "lucide-react"
+import { ArrowLeftIcon, ChevronRightIcon, MapIcon, PencilIcon, TriangleAlertIcon } from "lucide-react"
 
 import { DeleteHikeButton } from "@/components/delete-hike-button"
 import { HikeMedia } from "@/components/hike-media"
@@ -98,9 +98,10 @@ export default async function HikePage({ params }: PageProps<"/hikes/[id]">) {
                   <li key={p.id}>
                     <Link href={`/peaks/${p.slug}`} className="flex min-h-12 items-center justify-between gap-3 px-4 py-2.5 hover:bg-muted/50 first:rounded-t-xl last:rounded-b-xl">
                       <span className="font-medium">{p.name}</span>
-                      <span className="text-sm text-muted-foreground tnum">
+                      <span className="inline-flex items-center gap-1 text-sm text-muted-foreground tnum">
                         {p.state && `${p.state} · `}
                         {fmtFt(p.elevationFt)}
+                        <ChevronRightIcon className="size-4" aria-hidden />
                       </span>
                     </Link>
                   </li>
@@ -109,14 +110,20 @@ export default async function HikePage({ params }: PageProps<"/hikes/[id]">) {
                   <li key={n} className="flex min-h-12 items-center justify-between gap-3 px-4 py-2.5">
                     <span>{n}</span>
                     <Badge variant="outline" className="border-transparent bg-remaining text-remaining-foreground">
-                      Unmatched
+                      Not on a list yet
                     </Badge>
                   </li>
                 ))}
               </ul>
             )}
             {hike.unmatchedPeaks.length > 0 && (
-              <p className="text-xs text-muted-foreground">Unmatched names aren&apos;t credited to any list. Edit the hike and pick the right peak.</p>
+              <p className="text-xs text-muted-foreground">
+                HikeLog didn&apos;t recognise {hike.unmatchedPeaks.length === 1 ? "this name" : "these names"}, so {hike.unmatchedPeaks.length === 1 ? "it isn't" : "they aren't"} credited to any list.{" "}
+                <Link href={`/hikes/${hike.id}/edit`} className="font-medium text-primary hover:underline">
+                  Pick the right peak
+                </Link>
+                .
+              </p>
             )}
           </section>
 
@@ -266,7 +273,7 @@ export default async function HikePage({ params }: PageProps<"/hikes/[id]">) {
               <Fact label="Duration">{fmtDuration(hike.durationMin)}</Fact>
               <Fact label="Route">{hike.routeType?.replace("_", " ")}</Fact>
               <Fact label="Other lists">{hike.otherLists}</Fact>
-              <Fact label="Source">{hike.source}</Fact>
+              {hike.source !== "web" && <Fact label="Source">{hike.source}</Fact>}
             </dl>
           </section>
 

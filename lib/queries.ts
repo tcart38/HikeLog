@@ -80,6 +80,11 @@ export function getPeak(slug: string): PeakDetail | undefined {
   return get<PeakDetail>("SELECT id, slug, name, elevation_ft, state, range, lat, lon, notes FROM peaks WHERE slug = ?", slug)
 }
 
+/** Peak slugs of the form `<slug>-<state or suffix>`; used to forgive a missing state suffix in a URL. */
+export function peakSlugsStartingWith(prefix: string): string[] {
+  return all<{ slug: string }>("SELECT slug FROM peaks WHERE slug LIKE ? ESCAPE '\\' ORDER BY slug LIMIT 3", `${prefix.replace(/[%_\\]/g, "\\$&")}-%`).map((r) => r.slug)
+}
+
 export function peakLists(peakId: number) {
   return all<{ slug: string; name: string; short_name: string | null; rank: number | null }>(
     `SELECT l.slug, l.name, l.short_name, lp.rank FROM list_peaks lp JOIN lists l ON l.id = lp.list_id

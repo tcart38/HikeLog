@@ -52,6 +52,12 @@ export function HikeCard({ h, showPeople = true }: { h: Hike; showPeople?: boole
         )}
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <span className="text-xs text-muted-foreground tnum">
+          {h.peaks.length} {h.peaks.length === 1 ? "peak" : "peaks"}
+        </span>
+        {h.unmatchedPeaks.length > 0 && (
+          <span className="rounded-full bg-remaining px-2 py-0.5 text-xs font-medium text-remaining-foreground">{h.unmatchedPeaks.length} not on a list</span>
+        )}
         <HikeStats h={h} />
         {h.isWinter && <WinterCountsBadge />}
       </div>
