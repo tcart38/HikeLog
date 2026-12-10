@@ -4,6 +4,16 @@ All notable changes to HikeLog are documented here. The format follows [Keep a C
 
 ## [Unreleased]
 
+### Added
+- **Profile photos.** Upload your own photo under Settings > Account. It shows in the account menu and on the People page. Photos are cropped square and shrunk to 256 px, and stored at `$DATA_DIR/avatars/<userId>.webp`. API: `PUT`/`GET`/`DELETE /api/v1/users/{id}/avatar` (you can change your own; admins can change anyone's).
+- **Photos while logging a hike.** The new-hike form can queue photos and videos that upload when you save, and the edit page now shows the hike's photos and videos so you can add or remove them there too.
+- **Photo thumbnails.** The hike photo grid loads small cached previews (`/api/v1/media/{id}?size=thumb`, 480 px WebP, generated on first view and kept in `media/thumbs/`) instead of full-size originals. Existing photos get theirs automatically.
+
+### Changed
+- **Location data is stripped from uploaded photos.** JPEG, PNG, WebP and AVIF are re-encoded on upload (orientation applied, colour profile kept, EXIF/GPS/XMP dropped; JPEG/WebP at quality 92). GIFs, HEIC and videos are stored as uploaded. Set `PHOTO_KEEP_METADATA=true` to keep originals byte for byte.
+- Uploads are now checked to be real images of the claimed type, not just by file extension.
+- New dependency: `sharp` (already shipped with Next.js, now declared).
+
 ## [0.2.0] - 2026-11-22
 
 ### Added

@@ -11,7 +11,7 @@ Self-hosted hike log for a household. Log a hike once and every peak list, seaso
 - **Activity import, your choice of source.** Garmin Personal API, Garmin Connect login (unofficial), Strava (official OAuth) or GPX/FIT file upload. Everything lands in one per-user inbox with peak suggestions from the GPS track; import with one tap. See [docs/import-sources.md](docs/import-sources.md).
 - **Spreadsheet import.** Upload your existing log (`.xlsx`) with a dry-run preview.
 - **Lists you choose.** Only lists you've started show in the nav and dashboard; browse and turn on the rest in Settings > Lists. Per list (or for all lists) switch off views you don't want, e.g. hide Grid if you only want to finish lists.
-- **Photos and videos.** Add them to any hike (stored on the data volume under `media/`, streamed to disk, videos seek).
+- **Photos and videos.** Add them to any hike, while logging it or later (stored on the data volume under `media/`, streamed to disk, videos seek, thumbnails in the grid). Location data is stripped from JPEG, PNG, WebP and AVIF uploads. **Profile photos** are set under Settings > Account.
 - **Weather.** Import daily temperature, wind and snowfall for a hike from Open-Meteo, one hike or all at once.
 - **Export.** Everything as JSON, hikes or ascents as CSV, and an admin database backup (Settings > Import & export).
 - **Terrifying 25.** A trail list (20 required plus 5 of 14 electives), with trails as list items.
@@ -26,7 +26,7 @@ cp .env.example .env        # set APP_URL to the URL you will use
 docker compose up -d --build
 ```
 
-Open http://localhost:3000. On first run you are sent to `/setup` to create the admin account. Data lives in the `hikelog-data` Docker volume (`/data` in the container): the SQLite database `hikelog.db` and a generated `secret.key`, and `media/` (uploaded photos and videos). Back up the whole volume.
+Open http://localhost:3000. On first run you are sent to `/setup` to create the admin account. Data lives in the `hikelog-data` Docker volume (`/data` in the container): the SQLite database `hikelog.db` and a generated `secret.key`, `media/` (uploaded photos and videos, plus cached `media/thumbs/`) and `avatars/` (profile photos). Back up the whole volume.
 
 ## Install on Unraid
 
@@ -46,6 +46,7 @@ Updates: Unraid compares the registry digest of `:latest`, so the Docker tab sho
 | `ALLOWED_ORIGINS` | empty | Extra hosts (comma separated) allowed to POST with a session cookie. Rarely needed. |
 | `ALLOWED_DEV_ORIGINS` | falls back to `ALLOWED_ORIGINS` | Extra hostnames for `pnpm dev` only (Next dev-server origin check). |
 | `APP_TIMEZONE` | `America/New_York` | Zone used to decide which season a date falls in. Client and server both use it. |
+| `PHOTO_KEEP_METADATA` | `false` | `true` stores uploaded photos untouched, keeping EXIF such as GPS location. By default JPEG, PNG, WebP and AVIF are re-encoded without it. |
 | `ALLOW_SIGNUP` | `false` | `true` lets anyone create an account at `/setup`. The first account is always allowed and becomes admin. |
 | `PUID` / `PGID` | `99` / `100` | User and group the container runs as (Unraid `nobody:users`). Ownership of `/data` is fixed at start. Skip by starting with `--user`. |
 | `APP_SECRET` | generated | Optional own secret for encrypting stored Garmin tokens. By default a random one is stored in `/data/secret.key`. |

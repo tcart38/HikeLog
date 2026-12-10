@@ -2,15 +2,23 @@ import fs from "node:fs"
 import { Readable } from "node:stream"
 
 import { ApiError, intParam, json, withAuth } from "@/lib/api"
-import { deleteMedia, getMedia, mediaPath } from "@/lib/media"
+import { deleteMedia, getMedia, mediaPath, thumbFor } from "@/lib/media"
 
 type P = { id: string }
 
-/** Streams the file, with Range support so videos can seek. */
+/** Streams the file, with Range support so videos can seek. `?size=thumb` returns a small cached preview of a photo. */
 export const GET = withAuth<P>(async (req, { params }) => {
   const m = getMedia(intParam(params.id))
   if (!m) throw new ApiError("Not found", 404)
-  const file = mediaPath(m)
+  let file = mediaPath(m)
+  let mime = m.mime
+  if (new URL(req.url).searchParams.get("size") === "thumb") {
+    const t = await thumbFor(m)
+    if (t) {
+      file = t
+      mime = "image/webp"
+    }
+  }
   let size: number
   try {
     size = fs.statSync(file).size
@@ -18,7 +26,7 @@ export const GET = withAuth<P>(async (req, { params }) => {
     throw new ApiError("The file is missing from disk", 404)
   }
   const headers: Record<string, string> = {
-    "Content-Type": m.mime,
+    "Content-Type": mime,
     "Accept-Ranges": "bytes",
     "Cache-Control": "private, max-age=31536000, immutable",
     "X-Content-Type-Options": "nosniff",

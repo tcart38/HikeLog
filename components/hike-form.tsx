@@ -2,9 +2,10 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { ChevronDownIcon, Loader2Icon } from "lucide-react"
+import { ChevronDownIcon, ImagePlusIcon, Loader2Icon, XIcon } from "lucide-react"
 import { toast } from "sonner"
 
+import { sendHikeFile } from "@/components/hike-media"
 import { ParticipantsPicker, type Participant, type PersonOption } from "@/components/participants-picker"
 import { PeakPicker, type PickerList, type PickerPeak } from "@/components/peak-picker"
 import { SeasonBadge, WinterCountsBadge } from "@/components/season-badge"
@@ -97,6 +98,8 @@ export function HikeForm({
   const hasMore = !!(initial && (initial.title || initial.weather || initial.trailConditions || initial.distanceMi != null || initial.elevationGainFt != null || initial.durationMin || initial.routeType || initial.otherLists))
   const [showMore, setShowMore] = React.useState(hasMore)
 
+  const [photos, setPhotos] = React.useState<File[]>([])
+  const photoInput = React.useRef<HTMLInputElement>(null)
   const [pending, setPending] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
 
@@ -136,7 +139,17 @@ export function HikeForm({
       const res = initial
         ? await api<{ hike: { id: number } }>(`/api/v1/hikes/${initial.id}`, { method: "PATCH", body })
         : await api<{ hike: { id: number } }>("/api/v1/hikes", { body })
+      let failed = 0
+      for (const f of photos) {
+        try {
+          await sendHikeFile(res.hike.id, f, () => {})
+        } catch (e) {
+          failed++
+          toast.error(`${f.name}: ${e instanceof Error ? e.message : "upload failed"}`)
+        }
+      }
       toast.success(initial ? "Hike updated" : "Hike logged")
+      if (failed) toast.error(`${failed} of ${photos.length} files didn't upload. Add them from the hike's edit page.`)
       router.push(`/hikes/${res.hike.id}`)
       router.refresh()
     } catch (err) {
@@ -217,6 +230,38 @@ export function HikeForm({
             <FieldLabel htmlFor="notes">Notes</FieldLabel>
             <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={4} placeholder="Trail, views, what to remember for next time" className="min-h-28" />
           </Field>
+
+          {!initial && (
+            <Field>
+              <FieldLabel htmlFor="new-photos">Photos and videos</FieldLabel>
+              <input
+                ref={photoInput}
+                id="new-photos"
+                type="file"
+                multiple
+                accept="image/*,video/*,.heic,.heif"
+                className="sr-only"
+                onChange={(e) => {
+                  setPhotos((cur) => [...cur, ...Array.from(e.target.files ?? [])])
+                  e.target.value = ""
+                }}
+              />
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="button" variant="outline" className="h-10 md:h-8" disabled={pending} onClick={() => photoInput.current?.click()}>
+                  <ImagePlusIcon /> Add photos or videos
+                </Button>
+                {photos.map((f, i) => (
+                  <span key={`${f.name}-${i}`} className="inline-flex max-w-48 items-center gap-1 rounded-full bg-muted py-1 pr-1 pl-3 text-xs">
+                    <span className="truncate">{f.name}</span>
+                    <button type="button" aria-label={`Remove ${f.name}`} disabled={pending} onClick={() => setPhotos((cur) => cur.filter((_, j) => j !== i))} className="rounded-full p-1 hover:bg-foreground/10">
+                      <XIcon className="size-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+              <FieldDescription>Uploaded when you save. Location data is stripped from JPEG, PNG, WebP and AVIF photos.</FieldDescription>
+            </Field>
+          )}
 
           <div className="flex flex-col gap-4">
             <button
