@@ -5,10 +5,14 @@ All notable changes to HikeLog are documented here. The format follows [Keep a C
 ## [Unreleased]
 
 ### Added
+- Sign-in modes, set by an admin in Settings > Account > Sign-in (`GET`/`PUT /api/v1/settings/auth-mode`): users with passwords (still the default, so existing installs don't change), several users with no passwords (a "who's hiking?" picker at `/login`, `POST /api/auth/switch`), or no sign-in at all (everyone acts as a chosen admin account; API calls need no token).
+- `AUTH_MODE` environment variable (`password`, `users`, `none`) that overrides the saved mode, as the way back in if you are locked out.
+- Accounts can be created without a password in the no-password modes; setting a password later is still possible.
 - Optional public sign-up: a "Create account" page at `/signup`, linked from the sign-in page. Admins turn it on or off in Settings > Account > Sign-up (`GET`/`PUT /api/v1/settings/signup`). Off by default; when off the link is hidden and `POST /api/auth/signup` is rejected server-side.
 - Sign-ups are rate limited (5 per client per hour) and checked for same-origin requests.
 
 ### Changed
+- Admin controls (who is an admin, accounts, sign-in mode) are available in every mode. Switching to passwords requires the acting admin to have a password, and the last admin can't be removed. Public sign-up only applies in the password mode.
 - `ALLOW_SIGNUP=true` is now only the default for the new setting; once an admin saves it in Settings, the saved value wins.
 - Self-registered accounts are regular users and always get a new person, so signing up with someone else's name can't attach to their hikes.
 - Two kinds of people in Settings → People: plain hiking partners (only recorded on hikes) and people you can compare with. Each person has a "Compare" switch (also on the Add person dialog, and `canCompare` in the API). Compare and the Stats "vs" picker list only comparable people; partners still appear on hikes, hike forms and partner stats.

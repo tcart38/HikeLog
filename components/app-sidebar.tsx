@@ -66,7 +66,7 @@ function NavGroupItem({ href, label, icon: Icon, active, items }: { href: string
   )
 }
 
-export function AppSidebar({ name, username, lists }: { name: string; username: string; lists: NavListItem[] }) {
+export function AppSidebar({ name, username, lists, authMode }: { name: string; username: string; lists: NavListItem[]; authMode: "password" | "users" | "none" }) {
   const pathname = usePathname()
   return (
     <Sidebar collapsible="icon" className="hidden md:flex">
@@ -134,7 +134,7 @@ export function AppSidebar({ name, username, lists }: { name: string; username: 
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter className="flex-row items-center justify-between gap-2 p-3 group-data-[collapsible=icon]:flex-col">
-        <UserMenu name={name} username={username} />
+        <UserMenu name={name} username={username} authMode={authMode} />
         <ThemeToggle />
       </SidebarFooter>
       <SidebarRail />

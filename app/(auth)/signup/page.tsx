@@ -3,7 +3,7 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 
 import { AuthForm } from "@/components/auth-form"
-import { selfSignupEnabled, userCount } from "@/lib/auth"
+import { authMode, selfSignupEnabled, userCount } from "@/lib/auth"
 import { getUser } from "@/lib/queries"
 
 export const metadata: Metadata = { title: "Create account" }
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic"
 export default async function SignupPage() {
   if (await getUser()) redirect("/")
   if (userCount() === 0) redirect("/setup")
-  if (!selfSignupEnabled()) redirect("/login")
+  if (authMode() !== "password" || !selfSignupEnabled()) redirect("/login")
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1 text-center">

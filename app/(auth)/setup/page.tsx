@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
 import { AuthForm } from "@/components/auth-form"
-import { signupOpen, userCount } from "@/lib/auth"
+import { authMode, signupOpen, userCount } from "@/lib/auth"
 import { getUser } from "@/lib/queries"
 
 export const metadata: Metadata = { title: "Set up HikeLog" }
@@ -17,7 +17,7 @@ export default async function SetupPage() {
         <h1 className="text-xl font-semibold tracking-tight">Welcome to HikeLog</h1>
         <p className="text-sm text-muted-foreground">Create the admin account to get started. You can add your partner and friends afterwards.</p>
       </div>
-      <AuthForm mode="setup" />
+      <AuthForm mode="setup" passwordless={authMode() !== "password"} />
     </div>
   )
 }
