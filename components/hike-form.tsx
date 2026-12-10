@@ -99,6 +99,10 @@ export function HikeForm({
 
   const [pending, setPending] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
+  const [peaksMissing, setPeaksMissing] = React.useState(false)
+  React.useEffect(() => {
+    if (selPeaks.length || unmatched.length) setPeaksMissing(false)
+  }, [selPeaks.length, unmatched.length])
 
   const end = multiDay && endDate ? endDate : null
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(date)
@@ -113,7 +117,10 @@ export function HikeForm({
     if (!valid) return setError("Pick the date of the hike.")
     if (endBeforeStart) return setError("The end date is before the start date.")
     if (!parts.length) return setError("Choose who was on this hike.")
-    if (!selPeaks.length && !unmatched.length && !title.trim()) return setError("Add at least one peak, or give the hike a title.")
+    if (!selPeaks.length && !unmatched.length && !title.trim()) {
+      setPeaksMissing(true)
+      return setError("Add at least one peak, or give the hike a title (under More details).")
+    }
 
     const body = {
       date,
@@ -176,7 +183,7 @@ export function HikeForm({
             )}
           </Field>
 
-          <Field>
+          <Field data-invalid={peaksMissing || undefined} className={cn(peaksMissing && "rounded-lg ring-2 ring-destructive/60 ring-offset-4 ring-offset-background")}>
             <FieldLabel>Peaks</FieldLabel>
             <PeakPicker
               peaks={peaks}
@@ -281,16 +288,18 @@ export function HikeForm({
         </FieldGroup>
       </div>
 
-      {error && <FieldError role="alert">{error}</FieldError>}
-
-      <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 -mx-4 flex gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
-        <Button type="submit" size="lg" className="h-11 flex-1 md:h-9 md:flex-none md:px-5" disabled={pending}>
-          {pending && <Loader2Icon className="animate-spin" />}
-          {initial ? "Save changes" : "Log hike"}
-        </Button>
-        <Button type="button" variant="outline" size="lg" className="h-11 md:h-9" onClick={() => router.back()} disabled={pending}>
-          Cancel
-        </Button>
+      <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 -mx-4 flex flex-col gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
+        {/* Inside the sticky bar so the message is always on screen, even on a phone with the form scrolled. */}
+        {error && <FieldError role="alert">{error}</FieldError>}
+        <div className="flex gap-2">
+          <Button type="submit" size="lg" className="h-11 flex-1 md:h-9 md:flex-none md:px-5" disabled={pending}>
+            {pending && <Loader2Icon className="animate-spin" />}
+            {initial ? "Save changes" : "Log hike"}
+          </Button>
+          <Button type="button" variant="outline" size="lg" className="h-11 md:h-9" onClick={() => router.back()} disabled={pending}>
+            Cancel
+          </Button>
+        </div>
       </div>
     </form>
   )
