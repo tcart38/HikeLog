@@ -7,6 +7,7 @@ All notable changes to HikeLog are documented here. The format follows [Keep a C
 ### Fixed
 - Select dropdowns (e.g. the list picker on the Map page) no longer cut off long option text on narrow screens: the menu now sizes to its content, stays within the viewport and wraps long names; the closed trigger truncates with an ellipsis.
 ### Added
+- Trail progress: admins can **delete a downloaded region** (or all downloaded sections of a group such as the Appalachian Trail). A confirmation explains it removes the downloaded trail data and the progress computed from it, not hikes or GPS tracks, and warns about hand-marked trails, which can't be recovered. The region can be downloaded again. API: `DELETE /api/v1/networks/{slug}` (admin).
 - Map accepts `?trail=<id>` to open with one trail selected and in view.
 - Map: peaks (and trail items such as the Terrifying 25) are labelled with their names once you zoom in, with the highest peaks named first and overlapping labels hidden. Zoomed further out the map shows plain dots. Done and not-done peaks keep their distinct styling.
 ### Changed

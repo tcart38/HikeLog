@@ -4,6 +4,7 @@ import { ArrowDownIcon, ArrowUpIcon, CheckIcon, InfoIcon, MapIcon, MapPinIcon } 
 
 import { PageHeader } from "@/components/page-header"
 import { ProgressBar } from "@/components/progress-bar"
+import { DeleteNetworkButton } from "@/components/redlining/delete-network-button"
 import { DownloadNetworkButton } from "@/components/redlining/download-button"
 import { RedliningControls } from "@/components/redlining/redlining-controls"
 import { TrailFilters } from "@/components/redlining/trail-filters"
@@ -12,7 +13,7 @@ import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { networkCoverage, TRAIL_DONE_SHARE, trailProgress, type PersonCoverage, type TrailProgress } from "@/lib/coverage"
 import { one } from "@/lib/format"
-import { groupNotes, listNetworks } from "@/lib/networks"
+import { groupNotes, listNetworks, manualMarkCount } from "@/lib/networks"
 import { listPeople, requireUser } from "@/lib/queries"
 import { cn } from "@/lib/utils"
 
@@ -132,6 +133,7 @@ export default async function RedliningPage({ searchParams }: PageProps<"/redlin
 
   const downloadedNets = networks.filter((x) => x.fetched_at)
   const pendingNets = networks.filter((x) => !x.fetched_at)
+  const siblingsDownloaded = net?.group_slug ? downloadedNets.filter((x) => x.group_slug === net.group_slug) : []
   const regionLabel = (x: (typeof networks)[number]) => {
     const siblings = networks.filter((y) => y.group_slug === x.group_slug).length
     return siblings > 1 ? x.name : (notes[x.group_slug ?? ""]?.name ?? x.name)
@@ -217,6 +219,19 @@ export default async function RedliningPage({ searchParams }: PageProps<"/redlin
               </span>
             </div>
             <PersonBars people={selected} cov={cov.get(net.slug) ?? []} total={net.total_length_mi} />
+            {isAdmin && (
+              <div className="flex flex-wrap items-center gap-2">
+                <DeleteNetworkButton slug={net.slug} name={regionLabel(net)} manualMarks={manualMarkCount([net.slug])} />
+                {siblingsDownloaded.length > 1 && net.group_slug && (
+                  <DeleteNetworkButton
+                    slug={net.group_slug}
+                    name={`all ${siblingsDownloaded.length} downloaded ${notes[net.group_slug]?.name ?? "region"} sections`}
+                    manualMarks={manualMarkCount(siblingsDownloaded.map((x) => x.slug))}
+                    label={`Delete all ${siblingsDownloaded.length} sections`}
+                  />
+                )}
+              </div>
+            )}
             <details className="group text-xs text-muted-foreground">
               <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 font-medium text-foreground [&::-webkit-details-marker]:hidden">
                 <InfoIcon className="size-3.5" /> How is this counted?
