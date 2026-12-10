@@ -39,6 +39,16 @@ export function listPeople(): PersonRow[] {
   ).map((r) => ({ ...r, can_compare: !!r.can_compare }))
 }
 
+/**
+ * People to offer in progress/viewing pickers (map, lists, stats, filters, redlining).
+ * Tracked = marked "Compare" in Settings > People, plus the signed-in user's own person,
+ * plus any `keep` ids (the person currently selected, so a deep link never hides its own choice).
+ * Hike forms and partner lists use listPeople() directly and still show everyone.
+ */
+export function trackedPeople<T extends { id: number; can_compare: boolean }>(people: T[], mePersonId: number | null | undefined, keep: (number | null | undefined)[] = []): T[] {
+  return people.filter((p) => p.can_compare || p.id === mePersonId || keep.includes(p.id))
+}
+
 export function hikeCount(): number {
   return get<{ n: number }>("SELECT COUNT(*) n FROM hikes")!.n
 }

@@ -8,17 +8,19 @@ import { networkCoverage } from "@/lib/coverage"
 import { listHikes } from "@/lib/hikes"
 import { listNetworks } from "@/lib/networks"
 import { listLists, listProgress, MODES, type Mode } from "@/lib/progress"
-import { listPeople, requireUser } from "@/lib/queries"
+import { listPeople, requireUser, trackedPeople } from "@/lib/queries"
 
 export const metadata: Metadata = { title: "Map" }
 
 export default async function MapPage({ searchParams }: PageProps<"/map">) {
   const user = await requireUser()
   const sp = await searchParams
-  const people = listPeople()
-  const colors = people.map((p, i) => ({ id: p.id, name: p.name, color: personColor(p.color, i) }))
+  const everyone = listPeople()
   const requested = Number(one(sp.person))
-  const personId = people.find((p) => p.id === requested)?.id ?? people.find((p) => p.id === user.person_id)?.id ?? people[0]?.id ?? 0
+  const personId = everyone.find((p) => p.id === requested)?.id ?? everyone.find((p) => p.id === user.person_id)?.id ?? everyone[0]?.id ?? 0
+  // Only people we track for progress go in the picker; hiking-only partners stay out.
+  const people = trackedPeople(everyone, user.person_id, [personId])
+  const colors = people.map((p, i) => ({ id: p.id, name: p.name, color: personColor(p.color, i) }))
 
   // peaks
   const lists = listLists()
