@@ -10,6 +10,10 @@ All notable changes to HikeLog are documented here. The format follows [Keep a C
 ### Changed
 - Progress and viewing pickers now offer only the people you track (marked "Compare") plus you: the Map "Showing progress for" picker, the Lists and list-detail person switchers, the Stats person picker, the Hikes person filter, the Redlining people selector, the People page, and the per-peak "who has done it" table. Hiking-only partners still appear on hike forms, hike details, partner stats and Settings → People. A person picked through a link is always kept, so old bookmarks keep working.
 - Migration 6 adds `people.can_compare`. Existing people who have a login stay comparable; everyone else becomes a plain hiking partner (flip the switch to change). `GET /api/v1/compare` rejects people who aren't comparable.
+### Removed
+- The "Counts for winter" badge on the hikes list, hike detail, hike cards and the hike form. The season badge stays, and winter counting itself is unchanged.
+### Added
+- Import panel explains the spreadsheet format (required and optional columns, accepted date styles) and offers a downloadable sample .csv template.
 
 ## [0.2.0] - 2026-11-22
 
