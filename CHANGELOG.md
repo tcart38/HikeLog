@@ -5,6 +5,9 @@ All notable changes to HikeLog are documented here. The format follows [Keep a C
 ## [Unreleased]
 
 ### Added
+- Custom peak lists: create your own list (name, optional description and group, peaks picked from the ones HikeLog knows, or new mountains and trails you add on the spot), edit it, or delete it. Custom lists behave like the built-in ones for progress, views, compare, stats and planned hikes. "New list" is on the Lists page and in list settings; custom list pages have an "Edit list" button. Deleting a list never touches logged hikes. Built-in lists stay read-only.
+- Custom mountains and trails: add one that isn't in HikeLog (name, peak or trail, optional elevation, state and coordinates) from the list editor or `POST /api/v1/peaks`. It works everywhere seeded peaks do: hike form (Peaks and Trails pickers), name matching, progress, compare, stats, planned hikes and the map.
+- REST API: `POST /api/v1/lists`, `PATCH` and `DELETE /api/v1/lists/{slug}` for custom lists (built-ins return 403), in the OpenAPI spec. No database migration needed.
 - Planned hikes: group the peaks you still need into future outings. Each peak list page has a "Planned hikes" section showing "X peaks left: Y in Z planned hikes, W not planned yet", your plans (name, optional target date and notes, peaks), and the peaks not in any plan. A new Planned page lists every plan for a person, open and done.
 - "Log it" on a plan opens the hike form prefilled with its name and peaks; saving the hike marks the plan done and links it. Plans can be reopened or deleted.
 - REST API `/api/v1/planned-hikes` (list, create, get, edit, mark done / reopen, delete), documented in the OpenAPI spec. A peak can be in only one open plan per person.
@@ -30,6 +33,9 @@ All notable changes to HikeLog are documented here. The format follows [Keep a C
 - The "Counts for winter" badge on the hikes list, hike detail, hike cards and the hike form. The season badge stays, and winter counting itself is unchanged.
 ### Added
 - Import panel explains the spreadsheet format (required and optional columns, accepted date styles) and offers a downloadable sample .csv template.
+
+### Changed
+- Trails (e.g. the Terrifying 25) are no longer picked through the peak picker. The hike form has a separate **Trails** field, shown only when trail lists exist, and trail wording ("Add trails", "No trails on this list") replaces peak wording. Peaks and trails stay in one selection, so list progress is unchanged.
 
 ## [0.2.0] - 2026-11-22
 

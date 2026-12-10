@@ -1,4 +1,5 @@
-import { ApiError, intQuery, json, withAuth } from "@/lib/api"
+import { ApiError, intQuery, json, readJson, withAuth } from "@/lib/api"
+import { createCustomPeak } from "@/lib/custom-peaks"
 import { all } from "@/lib/db"
 import { searchPeaks } from "@/lib/peaks/match"
 import { getList, listPeaks } from "@/lib/progress"
@@ -27,3 +28,6 @@ export const GET = withAuth(async (req) => {
   const total = (all<{ n: number }>("SELECT COUNT(*) n FROM peaks")[0]).n
   return json({ peaks: rows, total })
 })
+
+/** Add a custom mountain or trail: `{name, kind?: "peak"|"trail", elevationFt?, state?, range?, lat?, lon?, notes?}`. Then put it on a list with POST/PATCH `/api/v1/lists`, or log hikes on it like any other peak. */
+export const POST = withAuth(async (req) => json({ peak: createCustomPeak(await readJson(req)) }, 201))
