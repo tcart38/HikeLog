@@ -46,6 +46,7 @@ Updates: Unraid compares the registry digest of `:latest`, so the Docker tab sho
 | `ALLOWED_ORIGINS` | empty | Extra hosts (comma separated) allowed to POST with a session cookie. Rarely needed. |
 | `ALLOWED_DEV_ORIGINS` | falls back to `ALLOWED_ORIGINS` | Extra hostnames for `pnpm dev` only (Next dev-server origin check). |
 | `APP_TIMEZONE` | `America/New_York` | Zone used to decide which season a date falls in. Client and server both use it. |
+| `AUTH_MODE` | unset | Forces the sign-in mode: `password`, `users` (several users, no passwords) or `none` (no sign-in). Normally leave it unset and use **Settings > Account > Sign-in**; set it to override the saved setting, e.g. `AUTH_MODE=none` to get back in if you are locked out. |
 | `ALLOW_SIGNUP` | `false` | Default for public sign-up (`/signup`, linked from the sign-in page) until an admin changes it in **Settings > Account > Sign-up**; the saved setting then wins. The first account is always allowed at `/setup` and becomes admin. |
 | `PUID` / `PGID` | `99` / `100` | User and group the container runs as (Unraid `nobody:users`). Ownership of `/data` is fixed at start. Skip by starting with `--user`. |
 | `APP_SECRET` | generated | Optional own secret for encrypting stored Garmin tokens. By default a random one is stored in `/data/secret.key`. |
@@ -94,6 +95,18 @@ Cloudflare Tunnel: public hostname `hike.example.com` pointing at `http://hikelo
 Service workers and "Add to Home Screen" need https (localhost is exempt).
 
 ## First run, people and users
+
+### Sign-in modes
+
+Admins choose how people get in under **Settings > Account > Sign-in**:
+
+| Mode | What it does |
+|---|---|
+| **Users with passwords** (default) | Username and password, as before. |
+| **Several users, no passwords** | The sign-in page is a "who's hiking?" picker. Accounts have no password. |
+| **No sign-in at all** | Opening the app is enough. Everyone acts as one admin account (chosen in the same setting). API calls need no token. |
+
+The two no-password modes are for a HikeLog on a trusted home network: anyone who can reach it can use it, and in both modes can reach the admin settings. In every mode, **Settings > Account > Accounts** controls which accounts are admins (the last admin can't be removed), and public sign-up only applies to the password mode. Switching back to passwords needs your own account to have a password first, so you can't lock yourself out; if you ever are, start the container with `AUTH_MODE=none`, fix it in Settings, then remove the variable. See [docs/auth-modes.md](docs/auth-modes.md).
 
 - A **person** is anyone who hikes (Sam, Jordan, a friend). A **user** is a login linked to one person.
 - The first signup becomes admin and creates your person. Add family members as people in **People** straight away, even if they never log in, then log hikes with them as participants.

@@ -9,11 +9,12 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input"
 import { api } from "@/lib/client/api"
 
-export function AuthForm({ mode }: { mode: "login" | "setup" | "signup" }) {
+export function AuthForm({ mode, passwordless = false }: { mode: "login" | "setup" | "signup"; passwordless?: boolean }) {
   const router = useRouter()
   const [pending, setPending] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const setup = mode !== "login" // setup and signup share the create-account fields
+  const askPassword = !(setup && passwordless) // first-run setup in a no-password mode skips it
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -21,7 +22,7 @@ export function AuthForm({ mode }: { mode: "login" | "setup" | "signup" }) {
     const username = String(f.get("username") ?? "").trim()
     const password = String(f.get("password") ?? "")
     const displayName = String(f.get("displayName") ?? "").trim()
-    if (setup && password !== String(f.get("confirm") ?? "")) {
+    if (setup && askPassword && password !== String(f.get("confirm") ?? "")) {
       setError("Passwords don't match.")
       return
     }
@@ -29,7 +30,7 @@ export function AuthForm({ mode }: { mode: "login" | "setup" | "signup" }) {
     setError(null)
     try {
       await api(setup ? "/api/auth/signup" : "/api/auth/login", {
-        body: setup ? { username, password, displayName: displayName || undefined } : { username, password },
+        body: setup ? { username, password: askPassword ? password : undefined, displayName: displayName || undefined } : { username, password },
       })
       router.replace("/")
       router.refresh()
@@ -62,6 +63,7 @@ export function AuthForm({ mode }: { mode: "login" | "setup" | "signup" }) {
             className="h-11 md:h-9"
           />
         </Field>
+        {askPassword && (
         <Field>
           <FieldLabel htmlFor="password">Password</FieldLabel>
           <Input
@@ -75,7 +77,8 @@ export function AuthForm({ mode }: { mode: "login" | "setup" | "signup" }) {
           />
           {setup && <FieldDescription>At least 8 characters.</FieldDescription>}
         </Field>
-        {setup && (
+        )}
+        {setup && askPassword && (
           <Field>
             <FieldLabel htmlFor="confirm">Confirm password</FieldLabel>
             <Input id="confirm" name="confirm" type="password" autoComplete="new-password" required className="h-11 md:h-9" />

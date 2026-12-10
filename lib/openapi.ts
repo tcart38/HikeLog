@@ -38,7 +38,7 @@ const DESCRIPTION = `HikeLog tracks hikes against peakbagging lists (NH 48, NE 6
 - Send a stable \`externalId\` to make the call **idempotent**: re-posting the same \`externalId\` updates the existing hike (200) instead of creating a duplicate (201).
 - Seasons are computed from the date (astronomical, in the server time zone); never send them. A hike counts for winter only if it starts and ends inside one winter.
 
-**Authentication:** create a token in Settings (or \`POST /api/v1/tokens\` while signed in) and send \`Authorization: Bearer hk_...\`. Errors are always \`{"error": string, "details"?: any}\`.
+**Authentication:** create a token in Settings (or \`POST /api/v1/tokens\` while signed in) and send \`Authorization: Bearer hk_...\`. In the "no sign-in" mode (Settings > Account > Sign-in) requests need no token and act as the chosen admin account. Errors are always \`{"error": string, "details"?: any}\`.
 
 **Reading progress:** \`GET /api/v1/progress?person=Alex&mode=winter\`, \`GET /api/v1/lists/nh-48/progress?mode=grid\`, \`GET /api/v1/compare?list=nh-48&people=Alex,Sam\`. Responses use camelCase keys.`
 
@@ -221,7 +221,7 @@ export function buildOpenApi(serverUrl: string): Json {
     "/api/auth/signup": {
       post: {
         tags: ["Auth"], summary: "Create an account and sign in (sets session cookie)", security: [], operationId: "signup",
-        description: "Only when no users exist yet or an admin has turned on public sign-up (Settings > Account, or ALLOW_SIGNUP=true as the default). The first user becomes admin; later self-registered users are regular users with a new person. Rate limited to 5 attempts per client per hour.",
+        description: "Only in password mode, and only when no users exist yet or an admin has turned on public sign-up (Settings > Account, or ALLOW_SIGNUP=true as the default). The first user becomes admin; later self-registered users are regular users with a new person. Rate limited to 5 attempts per client per hour.",
         requestBody: body(obj({ username: str(undefined, { minLength: 3 }), password: str(undefined, { minLength: 8 }), displayName: str() }, ["username", "password"])),
         responses: { ...ok("Created", obj({ user: ref("User") }), "201"), ...errs("400", "403", "409", "429") },
       },
@@ -232,6 +232,27 @@ export function buildOpenApi(serverUrl: string): Json {
         tags: ["Auth"], summary: "Turn public sign-up on or off (admin)", operationId: "setSignupSetting",
         requestBody: body(obj({ enabled: { type: "boolean" } }, ["enabled"])),
         responses: { ...ok("Saved", obj({ enabled: { type: "boolean" } })), ...errs("400", "401", "403") },
+      },
+    },
+    "/api/auth/switch": {
+      post: {
+        tags: ["Auth"], summary: "Pick a user (sets session cookie; only in the 'users' sign-in mode)", security: [], operationId: "switchUser",
+        description: "For the several-users-no-passwords mode. Returns 403 in the other modes.",
+        requestBody: body(obj({ userId: { type: "integer" } }, ["userId"])),
+        responses: { ...ok("Signed in as that user", obj({ user: ref("User") })), ...errs("400", "403", "404") },
+      },
+    },
+    "/api/v1/settings/auth-mode": {
+      get: {
+        tags: ["Auth"], summary: "Sign-in mode (admin)", operationId: "getAuthMode",
+        description: "`mode` is the effective mode; `locked` is true when the AUTH_MODE environment variable fixes it.",
+        responses: { ...ok("OK", obj({ mode: { type: "string", enum: ["password", "users", "none"] }, savedMode: { type: "string", enum: ["password", "users", "none"] }, locked: { type: "boolean" }, noAuthUserId: { type: "integer", nullable: true } })), ...errs("401", "403") },
+      },
+      put: {
+        tags: ["Auth"], summary: "Change the sign-in mode and/or the account used when there is no sign-in (admin)", operationId: "setAuthMode",
+        description: "Modes: `password` (users with passwords, default), `users` (several users, no passwords), `none` (no sign-in; everyone acts as `noAuthUserId`, which must be an admin). Switching to `password` needs the calling admin to have a password. 409 when AUTH_MODE is set.",
+        requestBody: body(obj({ mode: { type: "string", enum: ["password", "users", "none"] }, noAuthUserId: { type: "integer" } })),
+        responses: { ...ok("Saved", obj({ mode: { type: "string" }, locked: { type: "boolean" }, noAuthUserId: { type: "integer", nullable: true } })), ...errs("400", "401", "403", "409") },
       },
     },
     "/api/auth/login": {

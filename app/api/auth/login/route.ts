@@ -1,6 +1,6 @@
 import { cookies } from "next/headers"
 import { z } from "zod"
-import { SESSION_COOKIE, createSession, findUserByLogin, sessionCookieOptions } from "@/lib/auth"
+import { SESSION_COOKIE, authMode, createSession, findUserByLogin, sessionCookieOptions } from "@/lib/auth"
 import { error, handle, json, readJson } from "@/lib/api"
 import { getPerson } from "@/lib/people"
 
@@ -10,6 +10,7 @@ const schema = z.object({ username: z.string().min(1), password: z.string().min(
 const failures = new Map<string, { n: number; reset: number }>()
 
 export const POST = handle(async (req) => {
+  if (authMode() !== "password") return error("This HikeLog doesn't use passwords. See Settings > Account > Sign-in.", 403)
   const { username, password } = schema.parse(await readJson(req))
   const key = username.trim().toLowerCase()
   const f = failures.get(key)

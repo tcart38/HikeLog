@@ -1,11 +1,11 @@
 import { cookies } from "next/headers"
 import { z } from "zod"
-import { SESSION_COOKIE, createSession, createUser, sameOrigin, sessionCookieOptions, signupOpen, userCount } from "@/lib/auth"
+import { SESSION_COOKIE, authMode, createSession, createUser, sameOrigin, sessionCookieOptions, signupOpen, userCount } from "@/lib/auth"
 import { error, handle, json, readJson } from "@/lib/api"
 
 const schema = z.object({
   username: z.string().trim().min(3).max(40).regex(/^[A-Za-z0-9._-]+$/, "letters, digits, . _ - only"),
-  password: z.string().min(8).max(200),
+  password: z.string().min(8).max(200).optional(),
   displayName: z.string().trim().min(1).max(80).optional(),
 })
 
@@ -38,6 +38,8 @@ export const POST = handle(async (req) => {
     if (rateLimited(ip)) return error("Too many sign-up attempts. Try again later.", 429)
   }
   const body = schema.parse(await readJson(req))
+  // Only the very first (admin) account may skip the password, and only in a mode that has none.
+  if (!body.password && !(first && authMode() !== "password")) return error("A password is required", 400)
   let user
   try {
     // Self-registered accounts always get a fresh person, so signing up with someone's
