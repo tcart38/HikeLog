@@ -45,7 +45,7 @@ export default async function ComparePage({ searchParams }: PageProps<"/compare"
 
   const slug = lists.find((l) => l.slug === one(sp.list))?.slug ?? lists.find((l) => l.slug === "nh-48")?.slug ?? lists[0]?.slug
   const modeParam = one(sp.mode) as Mode
-  const mode: Mode = MODES.includes(modeParam) && COMPARE_MODES.some((m) => m.value === modeParam) ? modeParam : slug === "nh-48" ? "winter" : "all"
+  const mode: Mode = MODES.includes(modeParam) && COMPARE_MODES.some((m) => m.value === modeParam) ? modeParam : "all"
 
   const requested = (one(sp.people) ?? "")
     .split(",")

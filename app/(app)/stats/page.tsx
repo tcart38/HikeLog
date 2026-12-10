@@ -56,38 +56,41 @@ export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
       ) : (
         <>
           <Kpis core={core} compare={compare} thisYear={thisYear} />
+          <nav aria-label="Jump to a section" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 scroll-quiet lg:hidden">
+            <a href="#progress" className="shrink-0 rounded-full border px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground">Progress</a><a href="#closest" className="shrink-0 rounded-full border px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground">Closest</a><a href="#years" className="shrink-0 rounded-full border px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground">Per year</a><a href="#seasons" className="shrink-0 rounded-full border px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground">Seasons</a><a href="#calendar" className="shrink-0 rounded-full border px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground">Calendar</a><a href="#months" className="shrink-0 rounded-full border px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground">Months</a><a href="#winters" className="shrink-0 rounded-full border px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground">Winters</a><a href="#grid" className="shrink-0 rounded-full border px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground">Grid</a><a href="#peaks" className="shrink-0 rounded-full border px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground">Peaks</a><a href="#partners" className="shrink-0 rounded-full border px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground">Partners</a><a href="#streaks" className="shrink-0 rounded-full border px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground">Streaks</a>
+          </nav>
           <div className="grid gap-4 lg:grid-cols-12">
-            <div className="min-w-0 lg:col-span-8">
+            <div id="progress" className="min-w-0 scroll-mt-16 lg:col-span-8">
               <BurnUpCard burnUps={core.burnUps} compareBurnUps={compare?.burnUps ?? null} name={first} compareName={compare?.person.name.split(" ")[0] ?? null} today={today} />
             </div>
-            <div className="min-w-0 lg:col-span-4">
+            <div id="closest" className="min-w-0 scroll-mt-16 lg:col-span-4">
               <ClosestCard closest={core.closest} personId={core.person.id} />
             </div>
-            <div className="min-w-0 lg:col-span-7">
+            <div id="years" className="min-w-0 scroll-mt-16 lg:col-span-7">
               <YearBarsCard core={core} compare={compare} />
             </div>
-            <div className="min-w-0 lg:col-span-5">
+            <div id="seasons" className="min-w-0 scroll-mt-16 lg:col-span-5">
               <MixCard core={core} />
             </div>
-            <div className="min-w-0 lg:col-span-12">
+            <div id="calendar" className="min-w-0 scroll-mt-16 lg:col-span-12">
               <CalendarHeatmap core={core} />
             </div>
-            <div className="min-w-0 lg:col-span-7">
+            <div id="months" className="min-w-0 scroll-mt-16 lg:col-span-7">
               <MonthHeatmap core={core} />
             </div>
-            <div className="min-w-0 lg:col-span-5">
+            <div id="winters" className="min-w-0 scroll-mt-16 lg:col-span-5">
               <WinterBarsCard core={core} />
             </div>
-            <div className="min-w-0 lg:col-span-5">
+            <div id="grid" className="min-w-0 scroll-mt-16 lg:col-span-5">
               <GridCard lists={core.gridLists} />
             </div>
-            <div className="min-w-0 lg:col-span-7">
+            <div id="peaks" className="min-w-0 scroll-mt-16 lg:col-span-7">
               <PeakListsCard core={core} />
             </div>
-            <div className="min-w-0 lg:col-span-7">
+            <div id="partners" className="min-w-0 scroll-mt-16 lg:col-span-7">
               <PartnersCard core={core} />
             </div>
-            <div className="min-w-0 lg:col-span-5">
+            <div id="streaks" className="min-w-0 scroll-mt-16 lg:col-span-5">
               <StreaksFunCard core={core} />
             </div>
           </div>
