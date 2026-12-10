@@ -1,8 +1,9 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ExternalLinkIcon, GitCompareArrowsIcon } from "lucide-react"
+import { ExternalLinkIcon, GitCompareArrowsIcon, PencilIcon } from "lucide-react"
 
+import { PlannedHikesPanel } from "@/components/planned-hikes"
 import { PageHeader } from "@/components/page-header"
 import { PeakMatrix, type MatrixColumn, type MatrixRow } from "@/components/peak-matrix"
 import { ProgressBar } from "@/components/progress-bar"
@@ -12,8 +13,9 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { CONDITION_LABEL, monthSeason, one, parseView, type View } from "@/lib/format"
 import { UserPrefs } from "@/lib/prefs"
+import { listPlans } from "@/lib/planned"
 import { getList, listProgress, tally, type Mode } from "@/lib/progress"
-import { listPeople, peakCells, requireUser, type PeakCells } from "@/lib/queries"
+import { listPeople, peakCells, requireUser, trackedPeople, type PeakCells } from "@/lib/queries"
 import { MONTH_LABEL, SEASON_LABEL, SEASONS } from "@/lib/seasons"
 
 export async function generateMetadata({ params }: PageProps<"/lists/[slug]">): Promise<Metadata> {
@@ -92,10 +94,29 @@ export default async function ListPage({ params, searchParams }: PageProps<"/lis
     }
   })
   // Lists with electives ("pick 5 of these") count every required item plus only as many electives as the list asks for.
+  const noun = allRows.length && allRows.every((r) => r.note) ? "trail" : "peak"
   const counted = tally(list, allRows.map((r, i) => ({ credit: r.credit, elective: prog.peaks[i].elective })), units)
   const done = counted.completed
   const credits = counted.credits
   const rows = leftOnly ? allRows.filter((r) => r.credit < r.units) : allRows
+  // Planned hikes: what's left in this view, grouped into the person's open plans.
+  // Electives ("pick N") only count as left until the list has the N it asks for.
+  const electivesDone = prog.peaks.filter((p, i) => p.elective && allRows[i].credit >= units).length
+  const electivesOpen = list.electives_needed == null || electivesDone < list.electives_needed
+  const leftPeaks = prog.peaks.filter((p, i) => allRows[i].credit < units && (!p.elective || electivesOpen))
+  // Winter plans only count in the Winter view; any-season plans count everywhere.
+  const plans = listPlans(personId).filter((p) => view === "winter" || !p.season)
+  const leftIds = new Set(leftPeaks.map((p) => p.id))
+  const plannedElsewhere = new Set(plans.flatMap((p) => p.peaks.map((k) => k.id)))
+  const activePlans = plans.filter((p) => p.peaks.some((k) => leftIds.has(k.id)))
+  const inActive = new Set(activePlans.flatMap((p) => p.peaks.map((k) => k.id)))
+  const asCandidate = (p: (typeof leftPeaks)[number]) => ({ id: p.id, name: p.name, elevationFt: p.elevation_ft })
+  const unplanned = leftPeaks.filter((p) => !inActive.has(p.id)).map(asCandidate)
+  const candidates = leftPeaks.filter((p) => !plannedElsewhere.has(p.id)).map(asCandidate)
+  // "Left" is what the list still asks for: with "pick N" electives that is fewer than the open items.
+  const leftCount = Math.max(0, counted.total - counted.completed)
+  const isTrailList = prog.peaks.length > 0 && prog.peaks.every((p) => p.kind === "trail")
+  const doneIds = prog.peaks.filter((_, i) => allRows[i].credit >= units).map((p) => p.id)
   const sources = (JSON.parse(list.sources_json || "[]") as { title: string; url: string }[]).filter((s) => s.url)
 
   const viewNoun = { all: "climbed", winter: "done in winter", season: "four-season", grid: "grid complete", conditions: "all three conditions" }[view]
@@ -107,9 +128,16 @@ export default async function ListPage({ params, searchParams }: PageProps<"/lis
         title={list.name}
         description={[list.region, list.organization].filter(Boolean).join(" · ")}
         actions={
-          <Button variant="outline" nativeButton={false} render={<Link href={`/compare?list=${list.slug}&mode=${view === "conditions" ? "all" : view}`} />}>
-            <GitCompareArrowsIcon /> Compare people
-          </Button>
+          <>
+            {list.is_custom ? (
+              <Button variant="outline" nativeButton={false} render={<Link href={`/lists/${list.slug}/edit`} />}>
+                <PencilIcon /> Edit list
+              </Button>
+            ) : null}
+            <Button variant="outline" nativeButton={false} render={<Link href={`/compare?list=${list.slug}&mode=${view === "conditions" ? "all" : view}`} />}>
+              <GitCompareArrowsIcon /> Compare people
+            </Button>
+          </>
         }
       />
 
@@ -135,7 +163,7 @@ export default async function ListPage({ params, searchParams }: PageProps<"/lis
           )}
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <PersonSwitcher value={personId} people={people} />
+          <PersonSwitcher value={personId} people={trackedPeople(people, user.person_id, [personId])} />
           <LeftOnlySwitch checked={leftOnly} />
         </div>
       </div>
@@ -145,7 +173,21 @@ export default async function ListPage({ params, searchParams }: PageProps<"/lis
       <PeakMatrix
         columns={columns}
         rows={rows}
-        emptyLabel={leftOnly ? `${person.name} has done every peak in this view.` : "No peaks on this list."}
+        emptyLabel={leftOnly ? `${person.name} has done every ${noun} in this view.` : `No ${noun}s on this list.`}
+      />
+
+      <PlannedHikesPanel
+        personId={personId}
+        personName={person.name}
+        plans={activePlans}
+        doneIds={doneIds}
+        unplanned={unplanned}
+        candidates={candidates}
+        leftCount={leftCount}
+        listSlug={list.slug}
+        unit={isTrailList ? "trail" : "peak"}
+        defaultSeason={view === "winter" ? "winter" : null}
+        noun={viewNoun}
       />
 
       {(list.description || list.criteria || list.notes || sources.length > 0) && (

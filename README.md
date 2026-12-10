@@ -6,6 +6,7 @@ Self-hosted hike log for a household. Log a hike once and every peak list, seaso
 
 - **Lists and modes.** NH 48, NE 67, NEHH, NE 115, ADK 46, Catskill 3500, Maine/Vermont 4000s, NH 52 With a View, Southern Sixers, 14ers, state high points and more. Each list shows progress as All, Winter, Four-season, 12-month Grid, or Snow / No snow / Mix.
 - **Compare.** Pick two or more people: "both still need", "only X needs", "done by all", plus a per-peak matrix.
+- **Planned hikes.** On any list, group the peaks you still need into planned hikes (name, optional date, notes) to see how many outings are left, not just peaks. "Log it" turns a plan into a logged hike.
 - **Stats.** Peaks per year, season and month charts, partners.
 - **Map and redlining.** GPS tracks per hike, peak map, and trail-network completion (AT, White Mountains, Adirondack High Peaks, Catskills) from OpenStreetMap.
 - **Activity import, your choice of source.** Garmin Personal API, Garmin Connect login (unofficial), Strava (official OAuth) or GPX/FIT file upload. Everything lands in one per-user inbox with peak suggestions from the GPS track; import with one tap. See [docs/import-sources.md](docs/import-sources.md).
@@ -47,7 +48,8 @@ Updates: Unraid compares the registry digest of `:latest`, so the Docker tab sho
 | `ALLOWED_ORIGINS` | empty | Extra hosts (comma separated) allowed to POST with a session cookie. Rarely needed. |
 | `ALLOWED_DEV_ORIGINS` | falls back to `ALLOWED_ORIGINS` | Extra hostnames for `pnpm dev` only (Next dev-server origin check). |
 | `APP_TIMEZONE` | `America/New_York` | Zone used to decide which season a date falls in. Client and server both use it. |
-| `ALLOW_SIGNUP` | `false` | `true` lets anyone create an account at `/setup`. The first account is always allowed and becomes admin. |
+| `AUTH_MODE` | unset | Forces the sign-in mode: `password`, `users` (several users, no passwords) or `none` (no sign-in). Normally leave it unset and use **Settings > Account > Sign-in**; set it to override the saved setting, e.g. `AUTH_MODE=none` to get back in if you are locked out. |
+| `ALLOW_SIGNUP` | `false` | Default for public sign-up (`/signup`, linked from the sign-in page) until an admin changes it in **Settings > Account > Sign-up**; the saved setting then wins. The first account is always allowed at `/setup` and becomes admin. |
 | `PUID` / `PGID` | `99` / `100` | User and group the container runs as (Unraid `nobody:users`). Ownership of `/data` is fixed at start. Skip by starting with `--user`. |
 | `APP_SECRET` | generated | Optional own secret for encrypting stored Garmin tokens. By default a random one is stored in `/data/secret.key`. |
 | `DATA_DIR` | `/data` in Docker, `./data/db` in dev | Where `hikelog.db` and `secret.key` live. |
@@ -96,9 +98,21 @@ Service workers and "Add to Home Screen" need https (localhost is exempt).
 
 ## First run, people and users
 
+### Sign-in modes
+
+Admins choose how people get in under **Settings > Account > Sign-in**:
+
+| Mode | What it does |
+|---|---|
+| **Users with passwords** (default) | Username and password, as before. |
+| **Several users, no passwords** | The sign-in page is a "who's hiking?" picker. Accounts have no password. |
+| **No sign-in at all** | Opening the app is enough. Everyone acts as one admin account (chosen in the same setting). API calls need no token. |
+
+The two no-password modes are for a HikeLog on a trusted home network: anyone who can reach it can use it, and in both modes can reach the admin settings. In every mode, **Settings > Account > Accounts** controls which accounts are admins (the last admin can't be removed), and public sign-up only applies to the password mode. Switching back to passwords needs your own account to have a password first, so you can't lock yourself out; if you ever are, start the container with `AUTH_MODE=none`, fix it in Settings, then remove the variable. See [docs/auth-modes.md](docs/auth-modes.md).
+
 - A **person** is anyone who hikes (Sam, Jordan, a friend). A **user** is a login linked to one person.
 - The first signup becomes admin and creates your person. Add family members as people in **People** straight away, even if they never log in, then log hikes with them as participants.
-- Give someone a login from **Settings > Users** (admin), or set `ALLOW_SIGNUP=true` temporarily. Signing up with the display name of an existing person links to that person.
+- Give someone a login from **Settings > Users** (admin), or turn on **Allow public sign-up** in Settings > Account. Self-registered users are regular users with their own new person; adding an account as an admin with an existing person's name still links to that person.
 - Participants can be "along but not counted". Everyone signed in sees and edits everything (single shared household).
 
 ## Importing your spreadsheet
