@@ -5,6 +5,7 @@ import { PasswordForm } from "@/components/settings/password-form"
 import { Section } from "@/components/settings/section"
 import { UsersPanel } from "@/components/settings/users-panel"
 import { listUsers } from "@/lib/auth"
+import { APP_VERSION } from "@/lib/version"
 import { listPeople, requireUser } from "@/lib/queries"
 
 export const metadata: Metadata = { title: "Account" }
@@ -30,6 +31,7 @@ export default async function SettingsPage() {
             />
           </Section>
         ) : null}
+        <p className="text-xs text-muted-foreground">HikeLog v{APP_VERSION}</p>
       </div>
     </>
   )
