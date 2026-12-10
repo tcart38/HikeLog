@@ -9,6 +9,10 @@ All notable changes to HikeLog are documented here. The format follows [Keep a C
 
 ### Changed
 - Migration 6 adds `people.can_compare`. Existing people who have a login stay comparable; everyone else becomes a plain hiking partner (flip the switch to change). `GET /api/v1/compare` rejects people who aren't comparable.
+### Removed
+- The "Counts for winter" badge on the hikes list, hike detail, hike cards and the hike form. The season badge stays, and winter counting itself is unchanged.
+### Added
+- Import panel explains the spreadsheet format (required and optional columns, accepted date styles) and offers a downloadable sample .csv template.
 
 ## [0.2.0] - 2026-11-22
 
