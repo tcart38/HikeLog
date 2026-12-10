@@ -29,7 +29,7 @@ const toneText: Record<Season, string> = {
   fall: "text-season-fall",
 }
 
-function Mark({ cell, col, peak, size = "md" }: { cell: MatrixCellData; col: MatrixColumn; peak: string; size?: "md" | "lg" }) {
+function Mark({ cell, col, peak, size = "md", link = true }: { cell: MatrixCellData; col: MatrixColumn; peak: string; size?: "md" | "lg"; link?: boolean }) {
   const box = size === "lg" ? "size-8" : "size-6"
   if (!cell.done)
     return (
@@ -46,7 +46,7 @@ function Mark({ cell, col, peak, size = "md" }: { cell: MatrixCellData; col: Mat
     </span>
   )
   const label = `${peak}: ${col.label}${cell.date ? `, ${fmtDate(cell.date)}` : ""}`
-  return cell.hikeId ? (
+  return cell.hikeId && link ? (
     <Link href={`/hikes/${cell.hikeId}`} aria-label={label} title={label} className="inline-flex rounded-md outline-none transition-shadow hover:ring-2 hover:ring-ring focus-visible:ring-2 focus-visible:ring-ring">
       {inner}
     </Link>
@@ -92,7 +92,7 @@ export function PeakMatrix({ columns, rows, emptyLabel }: { columns: MatrixColum
               <TableRow key={r.slug} className={cn(r.credit >= r.units && "bg-done/[0.04]")}>
                 <TableCell className="text-right text-muted-foreground">{r.rank ?? ""}</TableCell>
                 <TableCell>
-                  <Link href={`/peaks/${r.slug}`} className="font-medium hover:underline">
+                  <Link href={`/peaks/${r.slug}`} className="font-medium underline decoration-foreground/20 underline-offset-4 hover:decoration-foreground">
                     {r.name}
                   </Link>
                   {r.elective && <span className="ml-2 rounded-sm bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Elective</span>}
@@ -141,7 +141,7 @@ export function PeakMatrix({ columns, rows, emptyLabel }: { columns: MatrixColum
           return (
             <li key={r.slug} className={cn("rounded-xl p-3 ring-1 ring-foreground/10", complete && "bg-done/[0.05]")}>
               <div className="flex items-baseline justify-between gap-3">
-                <Link href={`/peaks/${r.slug}`} className="min-w-0 truncate text-base font-medium">
+                <Link href={`/peaks/${r.slug}`} className="min-w-0 truncate text-base font-medium underline decoration-foreground/20 underline-offset-4">
                   {r.name}
                   {r.elective && <span className="ml-2 rounded-sm bg-muted px-1.5 py-0.5 align-middle text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Elective</span>}
                 </Link>
@@ -151,7 +151,7 @@ export function PeakMatrix({ columns, rows, emptyLabel }: { columns: MatrixColum
                 <div className="mt-2 flex items-center">
                   {r.cells[0].done ? (
                     <Link href={r.cells[0].hikeId ? `/hikes/${r.cells[0].hikeId}` : "#"} className="inline-flex min-h-9 items-center gap-2 text-sm">
-                      <Mark cell={r.cells[0]} col={columns[0]} peak={r.name} />
+                      <Mark cell={r.cells[0]} col={columns[0]} peak={r.name} link={false} />
                       {r.cells[0].date ? fmtDate(r.cells[0].date) : "Done"}
                     </Link>
                   ) : (
