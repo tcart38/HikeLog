@@ -307,10 +307,25 @@ export function buildOpenApi(serverUrl: string): Json {
         },
       },
     },
-    "/api/v1/lists": { get: { tags: ["Lists"], summary: "All peak lists", operationId: "listLists", responses: { ...ok("OK", obj({ lists: arr(ref("List")) })), ...errs("401") } } },
+    "/api/v1/lists": {
+      get: { tags: ["Lists"], summary: "All peak lists", operationId: "listLists", responses: { ...ok("OK", obj({ lists: arr(ref("List")) })), ...errs("401") } },
+      post: {
+        tags: ["Lists"], summary: "Create a custom list", operationId: "createList",
+        description: "Custom lists behave like the built-in ones for progress, compare and planned hikes. Peaks must already exist (see `/api/v1/peaks`). The list is shown for the caller straight away.",
+        requestBody: { required: true, content: { "application/json": { schema: obj({ name: str(), peakIds: arr(int()), description: nullable(str()), region: nullable(str("Groups the list on the Lists page; defaults to Custom")) }, ["name", "peakIds"]) } } },
+        responses: { ...ok("Created", obj({ list: ref("List") }), "201"), ...errs("400", "401", "404", "409") },
+      },
+    },
     "/api/v1/lists/{slug}": {
       parameters: [{ name: "slug", in: "path", required: true, schema: { type: "string" }, example: "nh-48" }],
       get: { tags: ["Lists"], summary: "One list with its peaks", operationId: "getList", responses: { ...ok("OK", obj({ list: ref("List"), peaks: arr(ref("ListPeak")) })), ...errs("401", "404") } },
+      patch: {
+        tags: ["Lists"], summary: "Edit a custom list", operationId: "updateList",
+        description: "Omitted fields keep their value; `peakIds` replaces the whole peak list, in order. Built-in lists return 403.",
+        requestBody: { required: true, content: { "application/json": { schema: obj({ name: str(), peakIds: arr(int()), description: nullable(str()), region: nullable(str()) }) } } },
+        responses: { ...ok("OK", obj({ list: ref("List"), peaks: arr(ref("ListPeak")) })), ...errs("400", "401", "403", "404", "409") },
+      },
+      delete: { tags: ["Lists"], summary: "Delete a custom list", operationId: "deleteList", description: "Logged hikes and peaks are kept. Built-in lists return 403.", responses: { ...ok("Deleted", obj({ ok: { type: "boolean" } })), ...errs("401", "403", "404") } },
     },
     "/api/v1/lists/{slug}/progress": {
       parameters: [{ name: "slug", in: "path", required: true, schema: { type: "string" } }],

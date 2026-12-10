@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { SettingsIcon } from "lucide-react"
+import { PlusIcon, SettingsIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { PageHeader } from "@/components/page-header"
@@ -39,6 +39,9 @@ export default async function ListsPage({ searchParams }: PageProps<"/lists">) {
         actions={
           <>
             {personId ? <PersonSwitcher value={personId} people={people} /> : null}
+            <Button className="h-10 md:h-8" nativeButton={false} render={<Link href="/lists/new" />}>
+              <PlusIcon /> New list
+            </Button>
             <Button variant="outline" className="h-10 md:h-8" nativeButton={false} render={<Link href="/settings/lists" />}>
               <SettingsIcon /> Manage lists
             </Button>

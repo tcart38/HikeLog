@@ -1,4 +1,8 @@
 import type { Metadata } from "next"
+import Link from "next/link"
+import { PlusIcon } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
 
 import { ListSettings, type ListSettingsRow } from "@/components/settings/list-settings"
 import { PageHeader } from "@/components/page-header"
@@ -29,6 +33,11 @@ export default async function SettingsListsPage() {
       <PageHeader
         title="Lists"
         description="Choose which lists show up in your navigation and dashboard, and which views each one offers. Lists you haven't started stay out of the way until you turn them on."
+        actions={
+          <Button nativeButton={false} render={<Link href="/lists/new" />}>
+            <PlusIcon /> New list
+          </Button>
+        }
       />
       <ListSettings rows={rows} defaultViews={prefs.defaultViews()} />
     </>

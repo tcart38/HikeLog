@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ExternalLinkIcon, GitCompareArrowsIcon } from "lucide-react"
+import { ExternalLinkIcon, GitCompareArrowsIcon, PencilIcon } from "lucide-react"
 
 import { PlannedHikesPanel } from "@/components/planned-hikes"
 import { PageHeader } from "@/components/page-header"
@@ -124,9 +124,16 @@ export default async function ListPage({ params, searchParams }: PageProps<"/lis
         title={list.name}
         description={[list.region, list.organization].filter(Boolean).join(" · ")}
         actions={
-          <Button variant="outline" nativeButton={false} render={<Link href={`/compare?list=${list.slug}&mode=${view === "conditions" ? "all" : view}`} />}>
-            <GitCompareArrowsIcon /> Compare people
-          </Button>
+          <>
+            {list.is_custom ? (
+              <Button variant="outline" nativeButton={false} render={<Link href={`/lists/${list.slug}/edit`} />}>
+                <PencilIcon /> Edit list
+              </Button>
+            ) : null}
+            <Button variant="outline" nativeButton={false} render={<Link href={`/compare?list=${list.slug}&mode=${view === "conditions" ? "all" : view}`} />}>
+              <GitCompareArrowsIcon /> Compare people
+            </Button>
+          </>
         }
       />
 
