@@ -4,6 +4,9 @@ All notable changes to HikeLog are documented here. The format follows [Keep a C
 
 ## [Unreleased]
 
+### Fixed
+- Select dropdowns (e.g. the list picker on the Map page) no longer cut off long option text on narrow screens: the menu now sizes to its content, stays within the viewport and wraps long names; the closed trigger truncates with an ellipsis.
+
 ## [0.2.0] - 2026-11-22
 
 ### Added
