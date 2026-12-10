@@ -6,12 +6,38 @@ All notable changes to HikeLog are documented here. The format follows [Keep a C
 
 ### Added
 - Planned hikes: group the peaks you still need into future outings. Each peak list page has a "Planned hikes" section showing "X peaks left, Z hikes planned" (trails on trail lists), your plans (name, optional target date and notes, peaks), and the peaks not in any plan. A new Planned page lists every plan for a person, open and done.
+- Custom peak lists: create your own list (name, optional description and group, peaks picked from the ones HikeLog knows, or new mountains and trails you add on the spot), edit it, or delete it. Custom lists behave like the built-in ones for progress, views, compare, stats and planned hikes. "New list" is on the Lists page and in list settings; custom list pages have an "Edit list" button. Deleting a list never touches logged hikes. Built-in lists stay read-only.
+- Custom mountains and trails: add one that isn't in HikeLog (name, peak or trail, optional elevation, state and coordinates) from the list editor or `POST /api/v1/peaks`. It works everywhere seeded peaks do: hike form (Peaks and Trails pickers), name matching, progress, compare, stats, planned hikes and the map.
+- REST API: `POST /api/v1/lists`, `PATCH` and `DELETE /api/v1/lists/{slug}` for custom lists (built-ins return 403), in the OpenAPI spec. No database migration needed.
+- Planned hikes: group the peaks you still need into future outings. Each peak list page has a "Planned hikes" section showing "X peaks left: Y in Z planned hikes, W not planned yet", your plans (name, optional target date and notes, peaks), and the peaks not in any plan. A new Planned page lists every plan for a person, open and done.
 - "Log it" on a plan opens the hike form prefilled with its name and peaks; saving the hike marks the plan done and links it. Plans can be reopened or deleted.
 - REST API `/api/v1/planned-hikes` (list, create, get, edit, mark done / reopen, delete), documented in the OpenAPI spec. A peak can be in only one open plan per person.
 - A plan can be tied to a season: "Any season" (default) counts in every view, "Winter" counts only toward the Winter view. The same peak may be in one any-season plan and one winter plan.
 - The Planned hikes card on list pages is a compact one-line summary with a "Plan a hike" button, collapsed by default and placed below the list; expand it to see plans and unplanned items. The open/closed choice is remembered per browser, per list. The "left" count follows the list's own total (electives only count up to the number the list asks for) and says "trails" on trail lists.
 - Plans can be edited (name, date, season, peaks, notes) or deleted from the Planned page as well as from the list page card.
 - Database migrations 6 and 7 (new `planned_hikes` and `planned_hike_peaks` tables, then a `season` column; existing data untouched).
+- Sign-in modes, set by an admin in Settings > Account > Sign-in (`GET`/`PUT /api/v1/settings/auth-mode`): users with passwords (still the default, so existing installs don't change), several users with no passwords (a "who's hiking?" picker at `/login`, `POST /api/auth/switch`), or no sign-in at all (everyone acts as a chosen admin account; API calls need no token).
+- `AUTH_MODE` environment variable (`password`, `users`, `none`) that overrides the saved mode, as the way back in if you are locked out.
+- Accounts can be created without a password in the no-password modes; setting a password later is still possible.
+- Optional public sign-up: a "Create account" page at `/signup`, linked from the sign-in page. Admins turn it on or off in Settings > Account > Sign-up (`GET`/`PUT /api/v1/settings/signup`). Off by default; when off the link is hidden and `POST /api/auth/signup` is rejected server-side.
+- Sign-ups are rate limited (5 per client per hour) and checked for same-origin requests.
+
+### Changed
+- Admin controls (who is an admin, accounts, sign-in mode) are available in every mode. Switching to passwords requires the acting admin to have a password, and the last admin can't be removed. Public sign-up only applies in the password mode.
+- `ALLOW_SIGNUP=true` is now only the default for the new setting; once an admin saves it in Settings, the saved value wins.
+- Self-registered accounts are regular users and always get a new person, so signing up with someone else's name can't attach to their hikes.
+- Two kinds of people in Settings → People: plain hiking partners (only recorded on hikes) and people you can compare with. Each person has a "Compare" switch (also on the Add person dialog, and `canCompare` in the API). Compare and the Stats "vs" picker list only comparable people; partners still appear on hikes, hike forms and partner stats.
+
+### Changed
+- Progress and viewing pickers now offer only the people you track (marked "Compare") plus you: the Map "Showing progress for" picker, the Lists and list-detail person switchers, the Stats person picker, the Hikes person filter, the Redlining people selector, the People page, and the per-peak "who has done it" table. Hiking-only partners still appear on hike forms, hike details, partner stats and Settings → People. A person picked through a link is always kept, so old bookmarks keep working.
+- Migration 6 adds `people.can_compare`. Existing people who have a login stay comparable; everyone else becomes a plain hiking partner (flip the switch to change). `GET /api/v1/compare` rejects people who aren't comparable.
+### Removed
+- The "Counts for winter" badge on the hikes list, hike detail, hike cards and the hike form. The season badge stays, and winter counting itself is unchanged.
+### Added
+- Import panel explains the spreadsheet format (required and optional columns, accepted date styles) and offers a downloadable sample .csv template.
+
+### Changed
+- Trails (e.g. the Terrifying 25) are no longer picked through the peak picker. The hike form has a separate **Trails** field, shown only when trail lists exist, and trail wording ("Add trails", "No trails on this list") replaces peak wording. Peaks and trails stay in one selection, so list progress is unchanged.
 
 ## [0.2.0] - 2026-11-22
 

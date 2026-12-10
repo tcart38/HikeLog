@@ -7,7 +7,7 @@ import { toast } from "sonner"
 
 import { ParticipantsPicker, type Participant, type PersonOption } from "@/components/participants-picker"
 import { PeakPicker, type PickerList, type PickerPeak } from "@/components/peak-picker"
-import { SeasonBadge, WinterCountsBadge } from "@/components/season-badge"
+import { SeasonBadge } from "@/components/season-badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -75,6 +75,7 @@ export function HikeForm({
   plan?: { id: number; name: string; targetDate: string | null; peakIds: number[]; notes: string | null }
 }) {
   const router = useRouter()
+  const hasTrails = React.useMemo(() => peaks.some((p) => p.kind === "trail"), [peaks])
   const byId = React.useMemo(() => new Map(peaks.map((p) => [p.id, p])), [peaks])
 
   const [date, setDate] = React.useState(initial?.date ?? (plan?.targetDate && plan.targetDate < today ? plan.targetDate : today))
@@ -116,7 +117,7 @@ export function HikeForm({
     if (!valid) return setError("Pick the date of the hike.")
     if (endBeforeStart) return setError("The end date is before the start date.")
     if (!parts.length) return setError("Choose who was on this hike.")
-    if (!selPeaks.length && !unmatched.length && !title.trim()) return setError("Add at least one peak, or give the hike a title.")
+    if (!selPeaks.length && !unmatched.length && !title.trim()) return setError("Add at least one peak or trail, or give the hike a title.")
 
     const body = {
       date,
@@ -166,7 +167,6 @@ export function HikeForm({
               {season && (
                 <span className="flex flex-wrap items-center gap-1.5" aria-live="polite">
                   <SeasonBadge season={season} />
-                  {winter && <WinterCountsBadge />}
                 </span>
               )}
             </div>
@@ -196,6 +196,14 @@ export function HikeForm({
               onRemoveUnmatched={(n) => setUnmatched((u) => u.filter((x) => x !== n))}
             />
           </Field>
+
+          {hasTrails && (
+            <Field>
+              <FieldLabel>Trails</FieldLabel>
+              <FieldDescription>For trail lists like the Terrifying 25. Mark a trail only if you hiked its full length.</FieldDescription>
+              <PeakPicker kind="trail" peaks={peaks} lists={lists} value={selPeaks} onChange={setSelPeaks} unmatched={[]} onRemoveUnmatched={() => {}} />
+            </Field>
+          )}
 
           <Field>
             <FieldLabel>Who was there</FieldLabel>
@@ -241,7 +249,7 @@ export function HikeForm({
               <FieldGroup>
                 <Field>
                   <FieldLabel htmlFor="title">Title</FieldLabel>
-                  <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Optional. Defaults to the peak names." className={tall} />
+                  <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Optional. Defaults to the peak or trail names." className={tall} />
                 </Field>
                 <div className="grid grid-cols-3 gap-3">
                   <Field>

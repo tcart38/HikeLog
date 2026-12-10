@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ExternalLinkIcon, GitCompareArrowsIcon } from "lucide-react"
+import { ExternalLinkIcon, GitCompareArrowsIcon, PencilIcon } from "lucide-react"
 
 import { PlannedHikesPanel } from "@/components/planned-hikes"
 import { PageHeader } from "@/components/page-header"
@@ -15,7 +15,7 @@ import { CONDITION_LABEL, monthSeason, one, parseView, type View } from "@/lib/f
 import { UserPrefs } from "@/lib/prefs"
 import { listPlans } from "@/lib/planned"
 import { getList, listProgress, tally, type Mode } from "@/lib/progress"
-import { listPeople, peakCells, requireUser, type PeakCells } from "@/lib/queries"
+import { listPeople, peakCells, requireUser, trackedPeople, type PeakCells } from "@/lib/queries"
 import { MONTH_LABEL, SEASON_LABEL, SEASONS } from "@/lib/seasons"
 
 export async function generateMetadata({ params }: PageProps<"/lists/[slug]">): Promise<Metadata> {
@@ -94,6 +94,7 @@ export default async function ListPage({ params, searchParams }: PageProps<"/lis
     }
   })
   // Lists with electives ("pick 5 of these") count every required item plus only as many electives as the list asks for.
+  const noun = allRows.length && allRows.every((r) => r.note) ? "trail" : "peak"
   const counted = tally(list, allRows.map((r, i) => ({ credit: r.credit, elective: prog.peaks[i].elective })), units)
   const done = counted.completed
   const credits = counted.credits
@@ -127,9 +128,16 @@ export default async function ListPage({ params, searchParams }: PageProps<"/lis
         title={list.name}
         description={[list.region, list.organization].filter(Boolean).join(" · ")}
         actions={
-          <Button variant="outline" nativeButton={false} render={<Link href={`/compare?list=${list.slug}&mode=${view === "conditions" ? "all" : view}`} />}>
-            <GitCompareArrowsIcon /> Compare people
-          </Button>
+          <>
+            {list.is_custom ? (
+              <Button variant="outline" nativeButton={false} render={<Link href={`/lists/${list.slug}/edit`} />}>
+                <PencilIcon /> Edit list
+              </Button>
+            ) : null}
+            <Button variant="outline" nativeButton={false} render={<Link href={`/compare?list=${list.slug}&mode=${view === "conditions" ? "all" : view}`} />}>
+              <GitCompareArrowsIcon /> Compare people
+            </Button>
+          </>
         }
       />
 
@@ -155,7 +163,7 @@ export default async function ListPage({ params, searchParams }: PageProps<"/lis
           )}
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <PersonSwitcher value={personId} people={people} />
+          <PersonSwitcher value={personId} people={trackedPeople(people, user.person_id, [personId])} />
           <LeftOnlySwitch checked={leftOnly} />
         </div>
       </div>
@@ -165,7 +173,7 @@ export default async function ListPage({ params, searchParams }: PageProps<"/lis
       <PeakMatrix
         columns={columns}
         rows={rows}
-        emptyLabel={leftOnly ? `${person.name} has done every peak in this view.` : "No peaks on this list."}
+        emptyLabel={leftOnly ? `${person.name} has done every ${noun} in this view.` : `No ${noun}s on this list.`}
       />
 
       <PlannedHikesPanel

@@ -38,7 +38,7 @@ const DESCRIPTION = `HikeLog tracks hikes against peakbagging lists (NH 48, NE 6
 - Send a stable \`externalId\` to make the call **idempotent**: re-posting the same \`externalId\` updates the existing hike (200) instead of creating a duplicate (201).
 - Seasons are computed from the date (astronomical, in the server time zone); never send them. A hike counts for winter only if it starts and ends inside one winter.
 
-**Authentication:** create a token in Settings (or \`POST /api/v1/tokens\` while signed in) and send \`Authorization: Bearer hk_...\`. Errors are always \`{"error": string, "details"?: any}\`.
+**Authentication:** create a token in Settings (or \`POST /api/v1/tokens\` while signed in) and send \`Authorization: Bearer hk_...\`. In the "no sign-in" mode (Settings > Account > Sign-in) requests need no token and act as the chosen admin account. Errors are always \`{"error": string, "details"?: any}\`.
 
 **Reading progress:** \`GET /api/v1/progress?person=Alex&mode=winter\`, \`GET /api/v1/lists/nh-48/progress?mode=grid\`, \`GET /api/v1/compare?list=nh-48&people=Alex,Sam\`. Responses use camelCase keys.`
 
@@ -102,6 +102,7 @@ export function buildOpenApi(serverUrl: string): Json {
     Person: obj(
       {
         id: int(), name: str(), color: nullable(str()), createdAt: str(),
+        canCompare: { type: "boolean", description: "True for people you can compare progress with; false for plain hiking partners" },
         userId: nullable(int()), username: nullable(str("Login linked to this person, if any")),
         hikeCount: int("Hikes where this person gets credit"), peakCount: int("Distinct peaks credited"),
       },
@@ -227,9 +228,38 @@ export function buildOpenApi(serverUrl: string): Json {
     "/api/auth/signup": {
       post: {
         tags: ["Auth"], summary: "Create an account and sign in (sets session cookie)", security: [], operationId: "signup",
-        description: "Only when no users exist yet or ALLOW_SIGNUP=true. The first user becomes admin. Also creates or links a person with the display name.",
+        description: "Only in password mode, and only when no users exist yet or an admin has turned on public sign-up (Settings > Account, or ALLOW_SIGNUP=true as the default). The first user becomes admin; later self-registered users are regular users with a new person. Rate limited to 5 attempts per client per hour.",
         requestBody: body(obj({ username: str(undefined, { minLength: 3 }), password: str(undefined, { minLength: 8 }), displayName: str() }, ["username", "password"])),
-        responses: { ...ok("Created", obj({ user: ref("User") }), "201"), ...errs("400", "403", "409") },
+        responses: { ...ok("Created", obj({ user: ref("User") }), "201"), ...errs("400", "403", "409", "429") },
+      },
+    },
+    "/api/v1/settings/signup": {
+      get: { tags: ["Auth"], summary: "Is public sign-up on? (admin)", operationId: "getSignupSetting", responses: { ...ok("OK", obj({ enabled: { type: "boolean" } })), ...errs("401", "403") } },
+      put: {
+        tags: ["Auth"], summary: "Turn public sign-up on or off (admin)", operationId: "setSignupSetting",
+        requestBody: body(obj({ enabled: { type: "boolean" } }, ["enabled"])),
+        responses: { ...ok("Saved", obj({ enabled: { type: "boolean" } })), ...errs("400", "401", "403") },
+      },
+    },
+    "/api/auth/switch": {
+      post: {
+        tags: ["Auth"], summary: "Pick a user (sets session cookie; only in the 'users' sign-in mode)", security: [], operationId: "switchUser",
+        description: "For the several-users-no-passwords mode. Returns 403 in the other modes.",
+        requestBody: body(obj({ userId: { type: "integer" } }, ["userId"])),
+        responses: { ...ok("Signed in as that user", obj({ user: ref("User") })), ...errs("400", "403", "404") },
+      },
+    },
+    "/api/v1/settings/auth-mode": {
+      get: {
+        tags: ["Auth"], summary: "Sign-in mode (admin)", operationId: "getAuthMode",
+        description: "`mode` is the effective mode; `locked` is true when the AUTH_MODE environment variable fixes it.",
+        responses: { ...ok("OK", obj({ mode: { type: "string", enum: ["password", "users", "none"] }, savedMode: { type: "string", enum: ["password", "users", "none"] }, locked: { type: "boolean" }, noAuthUserId: { type: "integer", nullable: true } })), ...errs("401", "403") },
+      },
+      put: {
+        tags: ["Auth"], summary: "Change the sign-in mode and/or the account used when there is no sign-in (admin)", operationId: "setAuthMode",
+        description: "Modes: `password` (users with passwords, default), `users` (several users, no passwords), `none` (no sign-in; everyone acts as `noAuthUserId`, which must be an admin). Switching to `password` needs the calling admin to have a password. 409 when AUTH_MODE is set.",
+        requestBody: body(obj({ mode: { type: "string", enum: ["password", "users", "none"] }, noAuthUserId: { type: "integer" } })),
+        responses: { ...ok("Saved", obj({ mode: { type: "string" }, locked: { type: "boolean" }, noAuthUserId: { type: "integer", nullable: true } })), ...errs("400", "401", "403", "409") },
       },
     },
     "/api/auth/login": {
@@ -284,6 +314,12 @@ export function buildOpenApi(serverUrl: string): Json {
         parameters: [q("q", "Name search (aliases, fuzzy contains)"), q("list", "Restrict to a list slug"), q("limit", "Max results (default 100, max 2000)", { type: "integer" }), q("offset", "Offset", { type: "integer" })],
         responses: { ...ok("OK", obj({ peaks: arr(ref("Peak")), total: int() })), ...errs("401", "404") },
       },
+      post: {
+        tags: ["Peaks"], summary: "Add a custom mountain or trail", operationId: "createPeak",
+        description: "For things the built-in lists don't have. Custom peaks work like any other: log hikes on them, put them on lists (`POST /api/v1/lists`), and they count in progress, compare, stats and planned hikes. Same name in the same state returns 409.",
+        requestBody: { required: true, content: { "application/json": { schema: obj({ name: str(), kind: str("peak (default) or trail", { enum: ["peak", "trail"] }), elevationFt: nullable(int()), state: nullable(str()), range: nullable(str()), lat: nullable({ type: "number" }), lon: nullable({ type: "number" }), notes: nullable(str()) }, ["name"]) } } },
+        responses: { ...ok("Created", obj({ peak: ref("Peak") }), "201"), ...errs("400", "401", "409") },
+      },
     },
     "/api/v1/peaks/match": {
       post: {
@@ -307,10 +343,25 @@ export function buildOpenApi(serverUrl: string): Json {
         },
       },
     },
-    "/api/v1/lists": { get: { tags: ["Lists"], summary: "All peak lists", operationId: "listLists", responses: { ...ok("OK", obj({ lists: arr(ref("List")) })), ...errs("401") } } },
+    "/api/v1/lists": {
+      get: { tags: ["Lists"], summary: "All peak lists", operationId: "listLists", responses: { ...ok("OK", obj({ lists: arr(ref("List")) })), ...errs("401") } },
+      post: {
+        tags: ["Lists"], summary: "Create a custom list", operationId: "createList",
+        description: "Custom lists behave like the built-in ones for progress, compare and planned hikes. Peaks must already exist (see `/api/v1/peaks`). The list is shown for the caller straight away.",
+        requestBody: { required: true, content: { "application/json": { schema: obj({ name: str(), peakIds: arr(int()), description: nullable(str()), region: nullable(str("Groups the list on the Lists page; defaults to Custom")) }, ["name", "peakIds"]) } } },
+        responses: { ...ok("Created", obj({ list: ref("List") }), "201"), ...errs("400", "401", "404", "409") },
+      },
+    },
     "/api/v1/lists/{slug}": {
       parameters: [{ name: "slug", in: "path", required: true, schema: { type: "string" }, example: "nh-48" }],
       get: { tags: ["Lists"], summary: "One list with its peaks", operationId: "getList", responses: { ...ok("OK", obj({ list: ref("List"), peaks: arr(ref("ListPeak")) })), ...errs("401", "404") } },
+      patch: {
+        tags: ["Lists"], summary: "Edit a custom list", operationId: "updateList",
+        description: "Omitted fields keep their value; `peakIds` replaces the whole peak list, in order. Built-in lists return 403.",
+        requestBody: { required: true, content: { "application/json": { schema: obj({ name: str(), peakIds: arr(int()), description: nullable(str()), region: nullable(str()) }) } } },
+        responses: { ...ok("OK", obj({ list: ref("List"), peaks: arr(ref("ListPeak")) })), ...errs("400", "401", "403", "404", "409") },
+      },
+      delete: { tags: ["Lists"], summary: "Delete a custom list", operationId: "deleteList", description: "Logged hikes and peaks are kept. Built-in lists return 403.", responses: { ...ok("Deleted", obj({ ok: { type: "boolean" } })), ...errs("401", "403", "404") } },
     },
     "/api/v1/lists/{slug}/progress": {
       parameters: [{ name: "slug", in: "path", required: true, schema: { type: "string" } }],
@@ -334,7 +385,7 @@ export function buildOpenApi(serverUrl: string): Json {
       get: {
         tags: ["Progress"], summary: "Compare people on a list", operationId: "compare",
         description: "Shows who still needs what. `summary.allNeed` = peaks nobody has done, `allDone` = done by everyone.",
-        parameters: [{ ...q("list", "List slug"), required: true }, q("people", "Comma-separated person ids or names (default: everyone with hikes)"), modeParam],
+        parameters: [{ ...q("list", "List slug"), required: true }, q("people", "Comma-separated person ids or names, all of whom must have canCompare on (default: every comparable person with hikes)"), modeParam],
         responses: { ...ok("OK", ref("Compare")), ...errs("400", "401", "404") },
       },
     },
@@ -365,12 +416,12 @@ export function buildOpenApi(serverUrl: string): Json {
     },
     "/api/v1/people": {
       get: { tags: ["People"], summary: "List people", operationId: "listPeople", responses: { ...ok("OK", obj({ people: arr(ref("Person")) })), ...errs("401") } },
-      post: { tags: ["People"], summary: "Create a person", operationId: "createPerson", requestBody: body(obj({ name: str(), color: str("CSS hex color") }, ["name"])), responses: { ...ok("Created", obj({ person: ref("Person") }), "201"), ...errs("400", "401", "409") } },
+      post: { tags: ["People"], summary: "Create a person", operationId: "createPerson", requestBody: body(obj({ name: str(), color: str("CSS hex color"), canCompare: { type: "boolean", description: "Default false (plain hiking partner)" } }, ["name"])), responses: { ...ok("Created", obj({ person: ref("Person") }), "201"), ...errs("400", "401", "409") } },
     },
     "/api/v1/people/{id}": {
       parameters: [idParam("id", "Person id")],
       get: { tags: ["People"], summary: "Get a person", operationId: "getPerson", responses: { ...ok("OK", obj({ person: ref("Person") })), ...errs("401", "404") } },
-      patch: { tags: ["People"], summary: "Rename / recolor", operationId: "updatePerson", requestBody: body(obj({ name: str(), color: nullable(str()) })), responses: { ...ok("OK", obj({ person: ref("Person") })), ...errs("400", "401", "404", "409") } },
+      patch: { tags: ["People"], summary: "Rename / recolor / set whether they can be compared", operationId: "updatePerson", requestBody: body(obj({ name: str(), color: nullable(str()), canCompare: { type: "boolean" } })), responses: { ...ok("OK", obj({ person: ref("Person") })), ...errs("400", "401", "404", "409") } },
       delete: {
         tags: ["People"], summary: "Delete a person", operationId: "deletePerson",
         description: "Refused (409) if linked to a user account, or if the person is on hikes unless `force=1` (which removes their participation).",

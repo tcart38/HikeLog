@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { SettingsIcon } from "lucide-react"
+import { PlusIcon, SettingsIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { PageHeader } from "@/components/page-header"
@@ -9,7 +9,7 @@ import { PersonSwitcher } from "@/components/url-controls"
 import { one } from "@/lib/format"
 import { UserPrefs, listVisibility } from "@/lib/prefs"
 import { allListsProgress } from "@/lib/progress"
-import { listPeople, requireUser } from "@/lib/queries"
+import { listPeople, requireUser, trackedPeople } from "@/lib/queries"
 
 export const metadata: Metadata = { title: "Lists" }
 
@@ -38,7 +38,10 @@ export default async function ListsPage({ searchParams }: PageProps<"/lists">) {
         description={person ? `Lists ${person.name} has started` : undefined}
         actions={
           <>
-            {personId ? <PersonSwitcher value={personId} people={people} /> : null}
+            {personId ? <PersonSwitcher value={personId} people={trackedPeople(people, user.person_id, [personId])} /> : null}
+            <Button className="h-10 md:h-8" nativeButton={false} render={<Link href="/lists/new" />}>
+              <PlusIcon /> New list
+            </Button>
             <Button variant="outline" className="h-10 md:h-8" nativeButton={false} render={<Link href="/settings/lists" />}>
               <SettingsIcon /> Manage lists
             </Button>
