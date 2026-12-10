@@ -5,7 +5,7 @@ export const NAV_MAIN = [
   { href: "/hikes", label: "Hikes", short: "Hikes", icon: MapPinnedIcon },
   { href: "/lists", label: "Lists", short: "Lists", icon: ListChecksIcon },
   { href: "/map", label: "Map", short: "Map", icon: MapIcon },
-  { href: "/redlining", label: "Trail networks", short: "Trails", icon: RouteIcon },
+  { href: "/redlining", label: "Trail progress", short: "Trails", icon: RouteIcon },
   { href: "/stats", label: "Stats", short: "Stats", icon: BarChart3Icon },
   { href: "/compare", label: "Compare", short: "Compare", icon: GitCompareArrowsIcon },
 ] as const

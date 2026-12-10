@@ -12,9 +12,9 @@ export function RedliningControls({
 }) {
   const { set } = useParamSetter()
   return (
-    <div className="flex flex-col gap-3 rounded-xl p-3 ring-1 ring-foreground/10 md:flex-row md:flex-wrap md:items-center md:p-4">
+    <div className="flex flex-col gap-1 md:flex-row md:items-center md:gap-3">
       <div className="flex flex-col gap-1 md:contents">
-        <span className="text-xs font-medium text-muted-foreground">Whose progress?</span>
+        <span className="text-xs font-medium text-muted-foreground">Show progress for</span>
         <ToggleGroup
           aria-label="People"
           multiple
