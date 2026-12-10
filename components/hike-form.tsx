@@ -72,6 +72,7 @@ export function HikeForm({
   initial?: HikeFormInitial
 }) {
   const router = useRouter()
+  const hasTrails = React.useMemo(() => peaks.some((p) => p.kind === "trail"), [peaks])
   const byId = React.useMemo(() => new Map(peaks.map((p) => [p.id, p])), [peaks])
 
   const [date, setDate] = React.useState(initial?.date ?? today)
@@ -113,7 +114,7 @@ export function HikeForm({
     if (!valid) return setError("Pick the date of the hike.")
     if (endBeforeStart) return setError("The end date is before the start date.")
     if (!parts.length) return setError("Choose who was on this hike.")
-    if (!selPeaks.length && !unmatched.length && !title.trim()) return setError("Add at least one peak, or give the hike a title.")
+    if (!selPeaks.length && !unmatched.length && !title.trim()) return setError("Add at least one peak or trail, or give the hike a title.")
 
     const body = {
       date,
@@ -188,6 +189,14 @@ export function HikeForm({
             />
           </Field>
 
+          {hasTrails && (
+            <Field>
+              <FieldLabel>Trails</FieldLabel>
+              <FieldDescription>For trail lists like the Terrifying 25. Mark a trail only if you hiked its full length.</FieldDescription>
+              <PeakPicker kind="trail" peaks={peaks} lists={lists} value={selPeaks} onChange={setSelPeaks} unmatched={[]} onRemoveUnmatched={() => {}} />
+            </Field>
+          )}
+
           <Field>
             <FieldLabel>Who was there</FieldLabel>
             <ParticipantsPicker people={people} value={parts} onChange={setParts} />
@@ -232,7 +241,7 @@ export function HikeForm({
               <FieldGroup>
                 <Field>
                   <FieldLabel htmlFor="title">Title</FieldLabel>
-                  <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Optional. Defaults to the peak names." className={tall} />
+                  <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Optional. Defaults to the peak or trail names." className={tall} />
                 </Field>
                 <div className="grid grid-cols-3 gap-3">
                   <Field>

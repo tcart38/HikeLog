@@ -188,6 +188,9 @@ export function ActivityCard({
             unmatched={[]}
             onRemoveUnmatched={() => {}}
           />
+          {peaks.some((p) => p.kind === "trail") && (
+            <PeakPicker kind="trail" peaks={peaks} lists={lists} value={extra} onChange={setExtra} unmatched={[]} onRemoveUnmatched={() => {}} />
+          )}
         </div>
         <div className="flex flex-col gap-2">
           <h3 className="text-sm font-medium">Who was on it</h3>

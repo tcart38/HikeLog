@@ -92,6 +92,7 @@ export default async function ListPage({ params, searchParams }: PageProps<"/lis
     }
   })
   // Lists with electives ("pick 5 of these") count every required item plus only as many electives as the list asks for.
+  const noun = allRows.length && allRows.every((r) => r.note) ? "trail" : "peak"
   const counted = tally(list, allRows.map((r, i) => ({ credit: r.credit, elective: prog.peaks[i].elective })), units)
   const done = counted.completed
   const credits = counted.credits
@@ -145,7 +146,7 @@ export default async function ListPage({ params, searchParams }: PageProps<"/lis
       <PeakMatrix
         columns={columns}
         rows={rows}
-        emptyLabel={leftOnly ? `${person.name} has done every peak in this view.` : "No peaks on this list."}
+        emptyLabel={leftOnly ? `${person.name} has done every ${noun} in this view.` : `No ${noun}s on this list.`}
       />
 
       {(list.description || list.criteria || list.notes || sources.length > 0) && (
