@@ -8,6 +8,10 @@ All notable changes to HikeLog are documented here. The format follows [Keep a C
 - Select dropdowns (e.g. the list picker on the Map page) no longer cut off long option text on narrow screens: the menu now sizes to its content, stays within the viewport and wraps long names; the closed trigger truncates with an ellipsis.
 ### Added
 - Map: peaks (and trail items such as the Terrifying 25) are labelled with their names once you zoom in, with the highest peaks named first and overlapping labels hidden. Zoomed further out the map shows plain dots. Done and not-done peaks keep their distinct styling.
+### Changed
+- Trail networks (formerly the hard-to-find Redlining page) now has its own **Trail networks** entry in the sidebar and the phone "More" menu.
+- The page is a two-step flow: choose a region or guide from one grouped list (downloaded sections with progress bars, not-yet-downloaded ones tucked into a collapsible with download buttons), then see that region's progress and trails right below. The duplicate region dropdown and repeated per-card download buttons are gone, and data-source notes are a single collapsible. The phone layout is roughly 40% shorter.
+- "Download network" is now just "Download"; the map panel links to "All trail networks".
 
 ## [0.2.0] - 2026-11-22
 
