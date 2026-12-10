@@ -6,6 +6,8 @@ All notable changes to HikeLog are documented here. The format follows [Keep a C
 
 ### Fixed
 - Select dropdowns (e.g. the list picker on the Map page) no longer cut off long option text on narrow screens: the menu now sizes to its content, stays within the viewport and wraps long names; the closed trigger truncates with an ellipsis.
+### Added
+- Map: peaks (and trail items such as the Terrifying 25) are labelled with their names once you zoom in, with the highest peaks named first and overlapping labels hidden. Zoomed further out the map shows plain dots. Done and not-done peaks keep their distinct styling.
 
 ## [0.2.0] - 2026-11-22
 
