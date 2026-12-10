@@ -99,10 +99,8 @@ export function HikeForm({
 
   const [pending, setPending] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
-  const [peaksMissing, setPeaksMissing] = React.useState(false)
-  React.useEffect(() => {
-    if (selPeaks.length || unmatched.length) setPeaksMissing(false)
-  }, [selPeaks.length, unmatched.length])
+  const [peaksFlagged, setPeaksFlagged] = React.useState(false)
+  const peaksMissing = peaksFlagged && !selPeaks.length && !unmatched.length
 
   const end = multiDay && endDate ? endDate : null
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(date)
@@ -118,7 +116,7 @@ export function HikeForm({
     if (endBeforeStart) return setError("The end date is before the start date.")
     if (!parts.length) return setError("Choose who was on this hike.")
     if (!selPeaks.length && !unmatched.length && !title.trim()) {
-      setPeaksMissing(true)
+      setPeaksFlagged(true)
       return setError("Add at least one peak, or give the hike a title (under More details).")
     }
 
