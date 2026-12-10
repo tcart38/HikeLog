@@ -110,3 +110,13 @@ Researched by subagents with sources cited inside each `data/lists/*.json`. Know
 - **Strava = official OAuth API with each person's own free API app** (Client ID/Secret saved encrypted). Scope `read,activity:read_all`. Sync pulls hikes, walks and snowshoes, plus the GPS stream per activity, at most 30 new per click (default quota is 100 requests per 15 min); a 429 stops the sync gracefully and keeps what was fetched. `last_sync_at` only advances when a sync completes, so capped runs resume. Callback is `/api/v1/import/strava/callback` on the app's public URL; because Strava's callback domain must be set per app, there is also a paste-the-address fallback using `localhost`. **No unofficial Strava route is offered:** the reverse-engineered options scrape the website with login cookies, break often and risk the account, and the official API is free.
 - **GPX/FIT upload** is the no-credentials fallback (GPX hand-parsed, FIT via `fit-file-parser`). Name comes from the GPX track name or file name, date from the first timestamp in `APP_TIMEZONE`, distance and elevation gain are computed from points (3 m noise threshold).
 - Not changed: the Garmin Personal API client (`lib/garmin/client.ts`) and the `GARMIN_SYNC_INTERVAL_MIN` auto-sync still cover only the official API. The unofficial sources are never auto-synced, to avoid hammering endpoints that rate-limit logins.
+
+
+## Sign-in modes (2026-12-10)
+
+- **Three modes, one setting:** `password` (default), `users` (picker, no passwords), `none` (no sign-in). Stored in `meta.auth_mode`, so no migration. Default stays `password` so existing installs don't change.
+- **`none` acts as one admin.** There is no separate "anonymous" role: everyone acts as a chosen admin account (`meta.auth_none_user`, falling back to the first admin), so the settings page is protected only by the admin designation, not a password. Admin controls stay in every mode.
+- **No-password accounts store the hash `none`**, which can never verify. This avoids a schema change (`password_hash` stays NOT NULL).
+- **Lockout protection:** switching to `password` needs the acting admin to have a password; `AUTH_MODE` env overrides the setting as the recovery path (no CLI needed).
+- **Same-origin checks stay on** for unsafe requests in all modes, because `none` has no cookie to make cross-site posts fail.
+

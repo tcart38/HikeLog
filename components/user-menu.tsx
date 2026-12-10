@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { LogOutIcon, SettingsIcon, UsersIcon } from "lucide-react"
+import { ArrowLeftRightIcon, LogOutIcon, SettingsIcon, UsersIcon } from "lucide-react"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
@@ -18,7 +18,7 @@ import {
 import { api } from "@/lib/client/api"
 import { initials } from "@/lib/format"
 
-export function UserMenu({ name, username, avatarUrl }: { name: string; username: string; avatarUrl?: string | null }) {
+export function UserMenu({ name, username, avatarUrl, authMode = "password" }: { name: string; username: string; avatarUrl?: string | null; authMode?: "password" | "users" | "none" }) {
   const router = useRouter()
   async function signOut() {
     await api("/api/auth/logout", { method: "POST" }).catch(() => {})
@@ -47,10 +47,15 @@ export function UserMenu({ name, username, avatarUrl }: { name: string; username
         <DropdownMenuItem render={<Link href="/settings" />}>
           <SettingsIcon /> Settings
         </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={signOut}>
-          <LogOutIcon /> Sign out
-        </DropdownMenuItem>
+        {authMode !== "none" && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={signOut}>
+              {authMode === "users" ? <ArrowLeftRightIcon /> : <LogOutIcon />}
+              {authMode === "users" ? "Switch user" : "Sign out"}
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )

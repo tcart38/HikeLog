@@ -8,7 +8,7 @@ import { toast } from "sonner"
 import { sendHikeFile } from "@/components/hike-media"
 import { ParticipantsPicker, type Participant, type PersonOption } from "@/components/participants-picker"
 import { PeakPicker, type PickerList, type PickerPeak } from "@/components/peak-picker"
-import { SeasonBadge, WinterCountsBadge } from "@/components/season-badge"
+import { SeasonBadge } from "@/components/season-badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -62,6 +62,7 @@ export function HikeForm({
   people,
   defaultPersonId,
   initial,
+  plan,
 }: {
   today: string
   /** Server's APP_TIMEZONE so the client's season/winter badges agree with the server. */
@@ -71,14 +72,17 @@ export function HikeForm({
   people: PersonOption[]
   defaultPersonId: number | null
   initial?: HikeFormInitial
+  /** Logging a planned hike: prefill from the plan, and mark it done once the hike is saved. */
+  plan?: { id: number; name: string; targetDate: string | null; peakIds: number[]; notes: string | null }
 }) {
   const router = useRouter()
+  const hasTrails = React.useMemo(() => peaks.some((p) => p.kind === "trail"), [peaks])
   const byId = React.useMemo(() => new Map(peaks.map((p) => [p.id, p])), [peaks])
 
-  const [date, setDate] = React.useState(initial?.date ?? today)
+  const [date, setDate] = React.useState(initial?.date ?? (plan?.targetDate && plan.targetDate < today ? plan.targetDate : today))
   const [multiDay, setMultiDay] = React.useState(!!initial?.endDate && initial.endDate !== initial.date)
   const [endDate, setEndDate] = React.useState(initial?.endDate ?? "")
-  const [selPeaks, setSelPeaks] = React.useState<PickerPeak[]>(() => (initial?.peakIds ?? []).map((id) => byId.get(id)).filter(Boolean) as PickerPeak[])
+  const [selPeaks, setSelPeaks] = React.useState<PickerPeak[]>(() => (initial?.peakIds ?? plan?.peakIds ?? []).map((id) => byId.get(id)).filter(Boolean) as PickerPeak[])
   const [unmatched, setUnmatched] = React.useState<string[]>(initial?.unmatched ?? [])
   const [parts, setParts] = React.useState<Participant[]>(() =>
     initial
@@ -86,8 +90,8 @@ export function HikeForm({
       : people.filter((p) => p.id === defaultPersonId).map((p) => ({ key: `p${p.id}`, id: p.id, name: p.name, counts: true }))
   )
   const [conditions, setConditions] = React.useState<string>(initial?.conditions ?? "")
-  const [notes, setNotes] = React.useState(initial?.notes ?? "")
-  const [title, setTitle] = React.useState(initial?.title ?? "")
+  const [notes, setNotes] = React.useState(initial?.notes ?? plan?.notes ?? "")
+  const [title, setTitle] = React.useState(initial?.title ?? plan?.name ?? "")
   const [weather, setWeather] = React.useState(initial?.weather ?? "")
   const [trail, setTrail] = React.useState(initial?.trailConditions ?? "")
   const [miles, setMiles] = React.useState(initial?.distanceMi?.toString() ?? "")
@@ -116,7 +120,7 @@ export function HikeForm({
     if (!valid) return setError("Pick the date of the hike.")
     if (endBeforeStart) return setError("The end date is before the start date.")
     if (!parts.length) return setError("Choose who was on this hike.")
-    if (!selPeaks.length && !unmatched.length && !title.trim()) return setError("Add at least one peak, or give the hike a title.")
+    if (!selPeaks.length && !unmatched.length && !title.trim()) return setError("Add at least one peak or trail, or give the hike a title.")
 
     const body = {
       date,
@@ -139,6 +143,12 @@ export function HikeForm({
       const res = initial
         ? await api<{ hike: { id: number } }>(`/api/v1/hikes/${initial.id}`, { method: "PATCH", body })
         : await api<{ hike: { id: number } }>("/api/v1/hikes", { body })
+      if (plan && !initial) {
+        // The hike is saved either way; a failure here only means the plan stays open.
+        await api(`/api/v1/planned-hikes/${plan.id}`, { method: "PATCH", body: { done: true, hikeId: res.hike.id } }).catch(() =>
+          toast.error("Hike logged, but the plan couldn't be marked done. Reopen it from Planned hikes.")
+        )
+      }
       let failed = 0
       for (const f of photos) {
         try {
@@ -170,7 +180,6 @@ export function HikeForm({
               {season && (
                 <span className="flex flex-wrap items-center gap-1.5" aria-live="polite">
                   <SeasonBadge season={season} />
-                  {winter && <WinterCountsBadge />}
                 </span>
               )}
             </div>
@@ -200,6 +209,14 @@ export function HikeForm({
               onRemoveUnmatched={(n) => setUnmatched((u) => u.filter((x) => x !== n))}
             />
           </Field>
+
+          {hasTrails && (
+            <Field>
+              <FieldLabel>Trails</FieldLabel>
+              <FieldDescription>For trail lists like the Terrifying 25. Mark a trail only if you hiked its full length.</FieldDescription>
+              <PeakPicker kind="trail" peaks={peaks} lists={lists} value={selPeaks} onChange={setSelPeaks} unmatched={[]} onRemoveUnmatched={() => {}} />
+            </Field>
+          )}
 
           <Field>
             <FieldLabel>Who was there</FieldLabel>
@@ -277,7 +294,7 @@ export function HikeForm({
               <FieldGroup>
                 <Field>
                   <FieldLabel htmlFor="title">Title</FieldLabel>
-                  <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Optional. Defaults to the peak names." className={tall} />
+                  <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Optional. Defaults to the peak or trail names." className={tall} />
                 </Field>
                 <div className="grid grid-cols-3 gap-3">
                   <Field>

@@ -9,19 +9,21 @@ import { Button } from "@/components/ui/button"
 import { avatarUrl } from "@/lib/avatars"
 import { fmtDate, initials, pct } from "@/lib/format"
 import { allListsProgress } from "@/lib/progress"
-import { listPeople, requireUser } from "@/lib/queries"
+import { listPeople, requireUser, trackedPeople } from "@/lib/queries"
 
 export const metadata: Metadata = { title: "People" }
 
 export default async function PeoplePage() {
-  await requireUser()
-  const people = listPeople()
+  const user = await requireUser()
+  const everyone = listPeople()
+  const people = trackedPeople(everyone, user.person_id)
+  const partners = everyone.length - people.length
   const headline = ["nh-48", "ne-67"]
   return (
     <>
       <PageHeader
         title="People"
-        description="Everyone who hikes with you, with or without a login."
+        description={partners > 0 ? `People you track progress for. ${partners} hiking ${partners === 1 ? "partner is" : "partners are"} only recorded on hikes (see Manage).` : "People you track progress for."}
         actions={
           <>
             <Button variant="outline" className="h-10 md:h-8" nativeButton={false} render={<Link href="/compare" />}>
