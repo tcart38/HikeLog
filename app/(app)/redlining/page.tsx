@@ -12,7 +12,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/
 import { networkCoverage, TRAIL_DONE_SHARE, trailProgress, type PersonCoverage, type TrailProgress } from "@/lib/coverage"
 import { one } from "@/lib/format"
 import { groupNotes, listNetworks } from "@/lib/networks"
-import { listPeople, requireUser } from "@/lib/queries"
+import { listPeople, requireUser, trackedPeople } from "@/lib/queries"
 import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = { title: "Redlining" }
@@ -172,7 +172,7 @@ export default async function RedliningPage({ searchParams }: PageProps<"/redlin
         </section>
       )}
 
-      <RedliningControls people={people.map((p) => ({ id: p.id, name: p.name }))} selected={ids} networks={netOptions} network={net?.slug ?? ""} />
+      <RedliningControls people={trackedPeople(people, user.person_id, ids).map((p) => ({ id: p.id, name: p.name }))} selected={ids} networks={netOptions} network={net?.slug ?? ""} />
 
       {/* Networks */}
       <section className="flex flex-col gap-6" aria-labelledby="networks-h">
