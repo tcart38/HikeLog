@@ -14,6 +14,8 @@ services:
       APP_TIMEZONE: ${APP_TIMEZONE:-America/New_York}
       # Let anyone create an account (first account is always allowed and becomes admin).
       ALLOW_SIGNUP: ${ALLOW_SIGNUP:-false}
+      # Keep GPS/EXIF in uploaded photos (default: stripped from JPEG, PNG, WebP, AVIF).
+      PHOTO_KEEP_METADATA: ${PHOTO_KEEP_METADATA:-false}
     volumes:
       - hikelog-data:/data
 

@@ -3,24 +3,27 @@ import Link from "next/link"
 import { GitCompareArrowsIcon, SettingsIcon } from "lucide-react"
 
 import { PageHeader } from "@/components/page-header"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { avatarUrl } from "@/lib/avatars"
 import { fmtDate, initials, pct } from "@/lib/format"
 import { allListsProgress } from "@/lib/progress"
-import { listPeople, requireUser } from "@/lib/queries"
+import { listPeople, requireUser, trackedPeople } from "@/lib/queries"
 
 export const metadata: Metadata = { title: "People" }
 
 export default async function PeoplePage() {
-  await requireUser()
-  const people = listPeople()
+  const user = await requireUser()
+  const everyone = listPeople()
+  const people = trackedPeople(everyone, user.person_id)
+  const partners = everyone.length - people.length
   const headline = ["nh-48", "ne-67"]
   return (
     <>
       <PageHeader
         title="People"
-        description="Everyone who hikes with you, with or without a login."
+        description={partners > 0 ? `People you track progress for. ${partners} hiking ${partners === 1 ? "partner is" : "partners are"} only recorded on hikes (see Manage).` : "People you track progress for."}
         actions={
           <>
             <Button variant="outline" className="h-10 md:h-8" nativeButton={false} render={<Link href="/compare" />}>
@@ -39,6 +42,7 @@ export default async function PeoplePage() {
             <li key={p.id} className="flex flex-col gap-3 rounded-xl p-4 ring-1 ring-foreground/10">
               <div className="flex items-center gap-3">
                 <Avatar size="lg">
+                  {avatarUrl(p.user_id) && <AvatarImage src={avatarUrl(p.user_id)!} alt="" />}
                   <AvatarFallback>{initials(p.name)}</AvatarFallback>
                 </Avatar>
                 <div className="min-w-0">

@@ -14,7 +14,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/
 import { networkCoverage, TRAIL_DONE_SHARE, trailProgress, type PersonCoverage, type TrailProgress } from "@/lib/coverage"
 import { one } from "@/lib/format"
 import { groupNotes, listNetworks, manualMarkCount } from "@/lib/networks"
-import { listPeople, requireUser } from "@/lib/queries"
+import { listPeople, requireUser, trackedPeople } from "@/lib/queries"
 import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = { title: "Trail progress" }
@@ -167,7 +167,7 @@ export default async function RedliningPage({ searchParams }: PageProps<"/redlin
       )}
 
       <div className="flex flex-col gap-3 rounded-xl p-3 ring-1 ring-foreground/10 md:flex-row md:flex-wrap md:items-center md:gap-6 md:p-4">
-        <RedliningControls people={people.map((p) => ({ id: p.id, name: p.name }))} selected={ids} />
+        <RedliningControls people={trackedPeople(people, user.person_id, ids).map((p) => ({ id: p.id, name: p.name }))} selected={ids} />
         {downloadedNets.length > 0 && (
           <div className="flex flex-col gap-1 md:flex-row md:items-center md:gap-3">
             <span className="text-xs font-medium text-muted-foreground">Region</span>

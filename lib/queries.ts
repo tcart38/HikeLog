@@ -22,6 +22,7 @@ export type PersonRow = {
   color: string | null
   username: string | null
   user_id: number | null
+  can_compare: boolean
   hikes: number
   last_hike: string | null
 }
@@ -29,13 +30,23 @@ export type PersonRow = {
 export function listPeople(): PersonRow[] {
   // node:sqlite rows have a null prototype; spread so they can cross into client components.
   return all<PersonRow>(
-    `SELECT p.id, p.name, p.color,
+    `SELECT p.id, p.name, p.color, p.can_compare,
       (SELECT u.username FROM users u WHERE u.person_id = p.id) username,
       (SELECT u.id FROM users u WHERE u.person_id = p.id) user_id,
       (SELECT COUNT(*) FROM hike_participants hp WHERE hp.person_id = p.id) hikes,
       (SELECT MAX(h.date) FROM hike_participants hp JOIN hikes h ON h.id = hp.hike_id WHERE hp.person_id = p.id) last_hike
      FROM people p ORDER BY (user_id IS NULL), p.name COLLATE NOCASE`
-  ).map((r) => ({ ...r }))
+  ).map((r) => ({ ...r, can_compare: !!r.can_compare }))
+}
+
+/**
+ * People to offer in progress/viewing pickers (map, lists, stats, filters, redlining).
+ * Tracked = marked "Compare" in Settings > People, plus the signed-in user's own person,
+ * plus any `keep` ids (the person currently selected, so a deep link never hides its own choice).
+ * Hike forms and partner lists use listPeople() directly and still show everyone.
+ */
+export function trackedPeople<T extends { id: number; can_compare: boolean }>(people: T[], mePersonId: number | null | undefined, keep: (number | null | undefined)[] = []): T[] {
+  return people.filter((p) => p.can_compare || p.id === mePersonId || keep.includes(p.id))
 }
 
 export function hikeCount(): number {
@@ -49,19 +60,20 @@ export type PeakOption = {
   elevationFt: number | null
   state: string | null
   lists: string[] // list slugs
+  kind?: "peak" | "trail"
 }
 
 /** Every peak with the lists it belongs to, for the hike-form picker. */
 export function peakOptions(): PeakOption[] {
-  const peaks = all<{ id: number; name: string; elevation_ft: number | null; state: string | null }>(
-    "SELECT id, name, elevation_ft, state FROM peaks ORDER BY elevation_ft DESC, name"
+  const peaks = all<{ id: number; name: string; elevation_ft: number | null; state: string | null; kind: string }>(
+    "SELECT id, name, elevation_ft, state, kind FROM peaks ORDER BY elevation_ft DESC, name"
   )
   const mem = all<{ peak_id: number; slug: string }>(
     "SELECT lp.peak_id, l.slug FROM list_peaks lp JOIN lists l ON l.id = lp.list_id"
   )
   const by = new Map<number, string[]>()
   for (const m of mem) (by.get(m.peak_id) ?? by.set(m.peak_id, []).get(m.peak_id)!).push(m.slug)
-  return peaks.map((p) => ({ id: p.id, name: p.name, elevationFt: p.elevation_ft, state: p.state, lists: by.get(p.id) ?? [] }))
+  return peaks.map((p) => ({ id: p.id, name: p.name, elevationFt: p.elevation_ft, state: p.state, lists: by.get(p.id) ?? [], kind: p.kind === "trail" ? "trail" : "peak" }))
 }
 
 export type PeakDetail = {

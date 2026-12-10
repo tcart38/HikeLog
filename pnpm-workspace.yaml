@@ -5,3 +5,9 @@ allowBuilds:
   unrs-resolver: true
   msw: false
   esbuild: false
+
+# Transitive deps of @modelcontextprotocol/sdk: pin to versions older than the minimumReleaseAge cutoff so
+# `pnpm install --frozen-lockfile` passes in CI. Remove once the latest releases are old enough.
+overrides:
+  express-rate-limit: 8.7.5
+  qs: 6.17.1
