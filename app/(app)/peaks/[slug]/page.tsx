@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { fmtDate, fmtFt } from "@/lib/format"
 import { listHikes } from "@/lib/hikes"
-import { getPeak, listPeople, peakLists, requireUser } from "@/lib/queries"
+import { getPeak, listPeople, peakLists, requireUser, trackedPeople } from "@/lib/queries"
 
 export async function generateMetadata({ params }: PageProps<"/peaks/[slug]">): Promise<Metadata> {
   const { slug } = await params
@@ -18,13 +18,13 @@ export async function generateMetadata({ params }: PageProps<"/peaks/[slug]">): 
 }
 
 export default async function PeakPage({ params }: PageProps<"/peaks/[slug]">) {
-  await requireUser()
+  const user = await requireUser()
   const { slug } = await params
   const peak = getPeak(slug)
   if (!peak) notFound()
   const lists = peakLists(peak.id)
   const { hikes } = listHikes({ peakId: peak.id, limit: 200 })
-  const people = listPeople()
+  const people = trackedPeople(listPeople(), user.person_id)
 
   const summary = people
     .map((p) => {
