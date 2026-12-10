@@ -9,7 +9,7 @@ import { useTheme } from "next-themes"
 import * as ml from "maplibre-gl"
 
 import { BottomSheet, type SheetState } from "@/components/map/bottom-sheet"
-import { DARK_STYLE, LIBERTY_STYLE, TOPO_STYLE, boundsOf, emptyFC, themeColors, type Basemap, type FC, type Feature, type ThemeColors } from "@/components/map/map-utils"
+import { DARK_STYLE, LABEL_FONT, LIBERTY_STYLE, TOPO_STYLE, boundsOf, emptyFC, themeColors, type Basemap, type FC, type Feature, type ThemeColors } from "@/components/map/map-utils"
 import { MapPanel, PanelSummary } from "@/components/map/map-panel"
 import type { HikeOption, MapNetwork, MapPeak, MapPerson, TrackInfo, TrailInfo } from "@/components/map/types"
 import { api } from "@/lib/client/api"
@@ -41,7 +41,7 @@ const SRC = ["net", "tracks", "sel", "peaks"] as const
 const LAYER_GROUPS: Record<keyof Layers, string[]> = {
   network: ["net-casing", "net-uncovered", "net-covered"],
   tracks: ["tracks-casing", "tracks"],
-  peaks: ["peaks-halo", "peaks"],
+  peaks: ["peaks-halo", "peaks", "peaks-labels"],
 }
 
 function styleSpec(basemap: Basemap, styleUrl: string | null, dark: boolean): string | ml.StyleSpecification {
@@ -99,6 +99,32 @@ function installLayers(map: ml.Map, store: Record<Src, FC>, basemap: Basemap, la
       "circle-stroke-width": ["case", ["==", ["get", "done"], 1], 1.5, 2.5],
     },
   })
+  // Names appear once zoomed in far enough; below that only the dots show. MapLibre's collision detection
+  // drops overlapping labels, and the sort key places the highest peaks first, so more names appear as you
+  // zoom. Trail items (no elevation, e.g. Terrifying 25) sort last. Needs a glyph source in the style.
+  if (map.getStyle()?.glyphs) {
+    add({
+      id: "peaks-labels",
+      type: "symbol",
+      source: "peaks",
+      minzoom: 8.5,
+      layout: {
+        "text-field": ["get", "name"],
+        "text-font": LABEL_FONT,
+        "text-size": ["interpolate", ["linear"], ["zoom"], 8.5, 10, 13, 13],
+        "text-anchor": "top",
+        "text-offset": [0, 0.9],
+        "text-max-width": 8,
+        "text-padding": 3,
+        "symbol-sort-key": ["-", 0, ["coalesce", ["get", "ele"], 0]],
+      },
+      paint: {
+        "text-color": ["case", ["==", ["get", "done"], 1], c.dark && basemap === "streets" ? "#86efac" : "#166534", darkBase ? "#f5f5f4" : "#1c1c14"],
+        "text-halo-color": casing,
+        "text-halo-width": 1.6,
+      },
+    })
+  }
   applyVisibility(map, layers)
 }
 

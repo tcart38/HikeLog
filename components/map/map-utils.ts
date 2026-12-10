@@ -3,9 +3,14 @@
 export const LIBERTY_STYLE = "https://tiles.openfreemap.org/styles/liberty"
 export const DARK_STYLE = "https://tiles.openfreemap.org/styles/dark"
 
+/** Glyph (font) source for symbol labels. The raster topo style needs one; the OpenFreeMap vector styles bring their own. */
+export const GLYPHS_URL = "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf"
+export const LABEL_FONT = ["Noto Sans Bold"]
+
 /** Keyless topo-ish raster basemap. OpenTopoMap asks for visible attribution; MapLibre's attribution control shows it. */
 export const TOPO_STYLE = {
   version: 8,
+  glyphs: GLYPHS_URL,
   sources: {
     topo: {
       type: "raster",
