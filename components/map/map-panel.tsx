@@ -78,7 +78,7 @@ export function NetworkProgress({ n, p, active }: { n: MapNetwork; p: PanelProps
           {n.downloaded && <span className="ml-1.5 text-xs font-normal text-muted-foreground tnum">{mi(n.totalMi)} mi</span>}
         </button>
         {n.downloaded && (
-          <Link href={`/redlining?network=${n.slug}&people=${p.personId}`} aria-label={`${n.name} redlining details`} className="-m-2 p-2 text-muted-foreground hover:text-foreground">
+          <Link href={`/redlining?network=${n.slug}&people=${p.personId}`} aria-label={`${n.name} details`} className="-m-2 p-2 text-muted-foreground hover:text-foreground">
             <ExternalLinkIcon className="size-4" />
           </Link>
         )}
@@ -205,7 +205,7 @@ export function MapPanel(p: PanelProps) {
       )}
 
       <section aria-label="Trail networks" className="flex flex-col gap-2">
-        <Heading right={<Link href="/redlining" className="text-xs font-medium text-primary hover:underline">Redlining</Link>}>Trail networks</Heading>
+        <Heading right={<Link href="/redlining" className="text-xs font-medium text-primary hover:underline">All trail networks</Link>}>Trail networks</Heading>
         {!hasNetworks && <p className="text-sm text-muted-foreground">No trail networks are defined.</p>}
         {[...groups.entries()].map(([group, items]) => (
           <div key={group} className="flex flex-col gap-2">
@@ -219,7 +219,7 @@ export function MapPanel(p: PanelProps) {
               <p className="text-xs text-muted-foreground">
                 {items.filter((n) => !n.downloaded).length} more sections can be downloaded from{" "}
                 <Link href="/redlining" className="font-medium text-primary hover:underline">
-                  Redlining
+                  Trail networks
                 </Link>
                 .
               </p>

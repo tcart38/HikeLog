@@ -31,7 +31,7 @@ export function DownloadNetworkButton({ slug, name, redownload = false, size = "
   return (
     <Button variant={redownload ? "outline" : "default"} size={size === "sm" ? "sm" : "default"} onClick={run} disabled={busy} className={size === "default" ? "h-10 md:h-8" : undefined}>
       {busy ? <Loader2Icon className="animate-spin" /> : redownload ? <RefreshCwIcon /> : <DownloadIcon />}
-      {busy ? "Downloading" : redownload ? "Refresh" : "Download network"}
+      {busy ? "Downloading" : redownload ? "Refresh" : "Download"}
     </Button>
   )
 }

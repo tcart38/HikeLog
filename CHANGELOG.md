@@ -4,6 +4,11 @@ All notable changes to HikeLog are documented here. The format follows [Keep a C
 
 ## [Unreleased]
 
+### Changed
+- Trail networks (formerly the hard-to-find Redlining page) now has its own **Trail networks** entry in the sidebar and the phone "More" menu.
+- The page is a two-step flow: choose a region or guide from one grouped list (downloaded sections with progress bars, not-yet-downloaded ones tucked into a collapsible with download buttons), then see that region's progress and trails right below. The duplicate region dropdown and repeated per-card download buttons are gone, and data-source notes are a single collapsible. The phone layout is roughly 40% shorter.
+- "Download network" is now just "Download"; the map panel links to "All trail networks".
+
 ## [0.2.0] - 2026-11-22
 
 ### Added
