@@ -22,9 +22,8 @@ export function isActive(pathname: string, href: string) {
 export const SETTINGS_NAV = [
   { href: "/settings", label: "Account", icon: UserRoundIcon },
   { href: "/settings/lists", label: "Lists", icon: ListChecksIcon },
-  { href: "/settings/people", label: "People", icon: UsersIcon },
-  { href: "/settings/data", label: "Import & export", icon: DatabaseIcon },
-  { href: "/settings/import", label: "Activity import", icon: WatchIcon },
+  { href: "/settings/import", label: "Import hikes", icon: WatchIcon },
+  { href: "/settings/data", label: "Export & backup", icon: DatabaseIcon },
   { href: "/settings/api", label: "API & tokens", icon: BookOpenIcon },
 ] as const
 

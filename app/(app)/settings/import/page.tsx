@@ -8,6 +8,8 @@ import { GarminConnectPanel } from "@/components/import/garmin-connect-panel"
 import { SourceTabs, type SourceTab } from "@/components/import/source-tabs"
 import { StravaPanel } from "@/components/import/strava-panel"
 import { PageHeader } from "@/components/page-header"
+import { ImportPanel } from "@/components/settings/import-panel"
+import { Section } from "@/components/settings/section"
 import { baseUrl } from "@/lib/api"
 import { connectionStatus, listGarminActivities } from "@/lib/garmin/sync"
 import { findMatches } from "@/lib/import/match"
@@ -18,7 +20,7 @@ import { listLists } from "@/lib/progress"
 import { listPeople, peakOptions, requireUser } from "@/lib/queries"
 import { headers } from "next/headers"
 
-export const metadata: Metadata = { title: "Activity import" }
+export const metadata: Metadata = { title: "Import hikes" }
 export const dynamic = "force-dynamic"
 
 export default async function ImportPage({ searchParams }: { searchParams: Promise<{ source?: string; strava?: string }> }) {
@@ -83,9 +85,15 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHeader title="Activity import" description="Choose where your hikes come from. Activities from any source land in one list to review, with suggested peaks to confirm." />
+      <PageHeader title="Import hikes" description="From a watch or app, or from an existing spreadsheet log. Nothing is added to your log until you confirm it." />
       <div className="flex max-w-3xl flex-col gap-8">
-        <SourceTabs tabs={tabs} initial={initial} panels={panels} />
+        <section aria-labelledby="sources-h" className="flex flex-col gap-3">
+          <h2 id="sources-h" className="text-base font-medium">
+            From a watch or app
+          </h2>
+          <p className="text-sm text-muted-foreground">Activities from any source land in one list to review, with suggested peaks to confirm.</p>
+          <SourceTabs tabs={tabs} initial={initial} panels={panels} />
+        </section>
         <section aria-labelledby="inbox-h" className="flex flex-col gap-4 border-t pt-6">
           <h2 id="inbox-h" className="text-base font-medium">
             To review{pending.length ? ` (${pending.length})` : ""}
@@ -120,6 +128,9 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
             </div>
           )}
         </section>
+        <Section id="spreadsheet" title="From a spreadsheet" description="Bring in an existing hiking log. You'll see exactly what will be created before anything is saved.">
+          <ImportPanel people={people} defaultPersonId={user.person_id} />
+        </Section>
       </div>
     </>
   )

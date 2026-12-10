@@ -19,11 +19,11 @@ export default async function SettingsPage() {
     <>
       <PageHeader title="Account" description={`Signed in as ${me?.name ?? user.username} (@${user.username})${user.is_admin ? ", admin" : ""}`} />
       <div className="flex max-w-3xl flex-col gap-8">
-        <Section id="password" title="Password">
+        <Section id="password" title="Your password">
           <PasswordForm userId={user.id} />
         </Section>
         {user.is_admin ? (
-          <Section id="users" title="Accounts" description="Who can sign in to this HikeLog.">
+          <Section id="users" title="Accounts (admin)" description="Who can sign in to this HikeLog. Only admins see this.">
             <UsersPanel
               users={users.map((u) => ({ id: u.id, username: u.username, is_admin: u.is_admin, personName: people.find((p) => p.id === u.person_id)?.name ?? null }))}
               currentId={user.id}
