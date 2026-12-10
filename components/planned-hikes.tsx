@@ -467,28 +467,29 @@ export function PlanItem({
   )
 }
 
-// Open/closed state of the card is remembered per browser (shared by every list).
-const OPEN_KEY = "hikelog:planned-open"
+// Open/closed state of the card is remembered per browser, per list. Closed by default.
+const openKey = (slug: string) => `hikelog:planned-open:${slug}`
+const OPEN_EVENT = "hikelog:planned-open"
 const subscribeOpen = (cb: () => void) => {
   window.addEventListener("storage", cb)
-  window.addEventListener("hikelog:planned-open", cb)
+  window.addEventListener(OPEN_EVENT, cb)
   return () => {
     window.removeEventListener("storage", cb)
-    window.removeEventListener("hikelog:planned-open", cb)
+    window.removeEventListener(OPEN_EVENT, cb)
   }
 }
-const readOpen = () => {
+function readOpen(slug: string) {
   try {
-    return localStorage.getItem(OPEN_KEY) !== "0"
+    return localStorage.getItem(openKey(slug)) === "1"
   } catch {
-    return true
+    return false
   }
 }
-function writeOpen(open: boolean) {
+function writeOpen(slug: string, open: boolean) {
   try {
-    localStorage.setItem(OPEN_KEY, open ? "1" : "0")
+    localStorage.setItem(openKey(slug), open ? "1" : "0")
   } catch {}
-  window.dispatchEvent(new Event("hikelog:planned-open"))
+  window.dispatchEvent(new Event(OPEN_EVENT))
 }
 
 /** The list page section: summary, open plans, and the peaks that are still in no plan. */
@@ -501,8 +502,13 @@ export function PlannedHikesPanel({
   candidates,
   leftCount,
   noun,
+  unit,
+  listSlug,
   defaultSeason,
 }: {
+  listSlug: string
+  /** "peak" or "trail", so the wording fits the list. */
+  unit: string
   personId: number
   personName: string
   plans: PlannedHike[]
@@ -515,7 +521,11 @@ export function PlannedHikesPanel({
   noun: string
   defaultSeason?: "winter" | null
 }) {
-  const open = React.useSyncExternalStore(subscribeOpen, readOpen, () => true)
+  const open = React.useSyncExternalStore(
+    subscribeOpen,
+    () => readOpen(listSlug),
+    () => false
+  )
   const [dialog, setDialog] = React.useState<{
     plan?: PlannedHike
     peakIds?: number[]
@@ -535,20 +545,22 @@ export function PlannedHikesPanel({
   }
 
   return (
-    <Card>
+    <Card size="sm">
       <CardHeader>
-        <CardTitle>Planned hikes</CardTitle>
+        <CardTitle className="text-sm">Planned hikes</CardTitle>
         <CardDescription className="tnum">
           {leftCount === 0
             ? `Nothing left ${noun} for ${personName}.`
-            : plans.length
-              ? `${leftCount} ${leftCount === 1 ? "peak" : "peaks"} left: ${leftCount - unplanned.length} in ${plans.length} planned ${plans.length === 1 ? "hike" : "hikes"}${unplanned.length ? `, ${unplanned.length} not planned yet` : ""}.`
-              : `${leftCount} ${leftCount === 1 ? "peak" : "peaks"} left, none planned yet. Group them into hikes to see how many outings that is.`}
+            : `${leftCount} ${unit}${leftCount === 1 ? "" : "s"} left` +
+              (plans.length
+                ? `, ${plans.length} ${plans.length === 1 ? "hike" : "hikes"} planned`
+                : ", none planned yet")}
         </CardDescription>
         <CardAction className="flex items-center gap-1.5">
-          {open && leftCount > 0 && (
+          {leftCount > 0 && (
             <Button
               size="sm"
+              variant="outline"
               onClick={() => setDialog({})}
               disabled={!candidates.length}
             >
@@ -558,7 +570,7 @@ export function PlannedHikesPanel({
           <Button
             variant="ghost"
             size="icon-sm"
-            onClick={() => writeOpen(!open)}
+            onClick={() => writeOpen(listSlug, !open)}
             aria-expanded={open}
             aria-label={
               open ? "Collapse planned hikes" : "Expand planned hikes"
@@ -589,7 +601,7 @@ export function PlannedHikesPanel({
               <h3 className="text-sm font-medium">
                 Not planned yet ({unplanned.length})
               </h3>
-              <ul className="flex flex-wrap gap-1.5">
+              <ul className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto">
                 {unplanned.map((p) => (
                   <li key={p.id}>
                     <button
@@ -618,5 +630,42 @@ export function PlannedHikesPanel({
         defaultSeason={defaultSeason}
       />
     </Card>
+  )
+}
+
+/** Plans on the Planned page, each editable (name, date, season, peaks, notes) or deletable. */
+export function PlanList({
+  personId,
+  personName,
+  plans,
+  candidates,
+  editable = true,
+}: {
+  personId: number
+  personName: string
+  plans: PlannedHike[]
+  /** Every peak that could go in a plan; the server rejects peaks already in another plan. */
+  candidates: CandidatePeak[]
+  editable?: boolean
+}) {
+  const [editing, setEditing] = React.useState<PlannedHike | null>(null)
+  return (
+    <>
+      {plans.map((p) => (
+        <PlanItem
+          key={p.id}
+          plan={p}
+          onEdit={editable ? setEditing : undefined}
+        />
+      ))}
+      <PlanDialog
+        open={editing !== null}
+        onOpenChange={(o) => !o && setEditing(null)}
+        personId={personId}
+        personName={personName}
+        candidates={candidates}
+        plan={editing ?? undefined}
+      />
+    </>
   )
 }

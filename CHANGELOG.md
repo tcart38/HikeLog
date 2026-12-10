@@ -5,6 +5,7 @@ All notable changes to HikeLog are documented here. The format follows [Keep a C
 ## [Unreleased]
 
 ### Added
+- Planned hikes: group the peaks you still need into future outings. Each peak list page has a "Planned hikes" section showing "X peaks left, Z hikes planned" (trails on trail lists), your plans (name, optional target date and notes, peaks), and the peaks not in any plan. A new Planned page lists every plan for a person, open and done.
 - Custom peak lists: create your own list (name, optional description and group, peaks picked from the ones HikeLog knows, or new mountains and trails you add on the spot), edit it, or delete it. Custom lists behave like the built-in ones for progress, views, compare, stats and planned hikes. "New list" is on the Lists page and in list settings; custom list pages have an "Edit list" button. Deleting a list never touches logged hikes. Built-in lists stay read-only.
 - Custom mountains and trails: add one that isn't in HikeLog (name, peak or trail, optional elevation, state and coordinates) from the list editor or `POST /api/v1/peaks`. It works everywhere seeded peaks do: hike form (Peaks and Trails pickers), name matching, progress, compare, stats, planned hikes and the map.
 - REST API: `POST /api/v1/lists`, `PATCH` and `DELETE /api/v1/lists/{slug}` for custom lists (built-ins return 403), in the OpenAPI spec. No database migration needed.
@@ -12,7 +13,8 @@ All notable changes to HikeLog are documented here. The format follows [Keep a C
 - "Log it" on a plan opens the hike form prefilled with its name and peaks; saving the hike marks the plan done and links it. Plans can be reopened or deleted.
 - REST API `/api/v1/planned-hikes` (list, create, get, edit, mark done / reopen, delete), documented in the OpenAPI spec. A peak can be in only one open plan per person.
 - A plan can be tied to a season: "Any season" (default) counts in every view, "Winter" counts only toward the Winter view. The same peak may be in one any-season plan and one winter plan.
-- The Planned hikes card on list pages can be collapsed; the choice is remembered per browser.
+- The Planned hikes card on list pages is a compact one-line summary with a "Plan a hike" button, collapsed by default and placed below the list; expand it to see plans and unplanned items. The open/closed choice is remembered per browser, per list. The "left" count follows the list's own total (electives only count up to the number the list asks for) and says "trails" on trail lists.
+- Plans can be edited (name, date, season, peaks, notes) or deleted from the Planned page as well as from the list page card.
 - Database migrations 6 and 7 (new `planned_hikes` and `planned_hike_peaks` tables, then a `season` column; existing data untouched).
 - Sign-in modes, set by an admin in Settings > Account > Sign-in (`GET`/`PUT /api/v1/settings/auth-mode`): users with passwords (still the default, so existing installs don't change), several users with no passwords (a "who's hiking?" picker at `/login`, `POST /api/auth/switch`), or no sign-in at all (everyone acts as a chosen admin account; API calls need no token).
 - `AUTH_MODE` environment variable (`password`, `users`, `none`) that overrides the saved mode, as the way back in if you are locked out.
