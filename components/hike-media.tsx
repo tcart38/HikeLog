@@ -9,9 +9,9 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { api } from "@/lib/client/api"
 
-export type MediaItem = { id: number; kind: "image" | "video"; name: string | null; size: number; url: string }
+export type MediaItem = { id: number; kind: "image" | "video"; name: string | null; size: number; url: string; thumbUrl?: string | null }
 
-function sendFile(hikeId: number, file: File, onProgress: (p: number) => void): Promise<void> {
+export function sendHikeFile(hikeId: number, file: File, onProgress: (p: number) => void): Promise<void> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     xhr.open("POST", `/api/v1/hikes/${hikeId}/media`)
@@ -43,7 +43,7 @@ export function HikeMedia({ hikeId, items }: { hikeId: number; items: MediaItem[
     let done = 0
     for (const f of list) {
       try {
-        await sendFile(hikeId, f, (p) => setStatus(`Uploading ${done + 1} of ${list.length}: ${Math.round(p * 100)}%`))
+        await sendHikeFile(hikeId, f, (p) => setStatus(`Uploading ${done + 1} of ${list.length}: ${Math.round(p * 100)}%`))
         done++
       } catch (e) {
         toast.error(`${f.name}: ${e instanceof Error ? e.message : "upload failed"}`)
@@ -77,7 +77,7 @@ export function HikeMedia({ hikeId, items }: { hikeId: number; items: MediaItem[
               <button type="button" onClick={() => setViewing(m)} aria-label={`Open ${m.name ?? (m.kind === "video" ? "video" : "photo")}`} className="absolute inset-0 size-full">
                 {m.kind === "image" ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={m.url} alt={m.name ?? "Hike photo"} loading="lazy" className="size-full object-cover" />
+                  <img src={m.thumbUrl ?? m.url} alt={m.name ?? "Hike photo"} loading="lazy" className="size-full object-cover" />
                 ) : (
                   <>
                     <video src={`${m.url}#t=0.1`} preload="metadata" muted playsInline className="size-full object-cover" />

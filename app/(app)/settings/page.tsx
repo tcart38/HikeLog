@@ -1,12 +1,14 @@
 import type { Metadata } from "next"
 
 import { PageHeader } from "@/components/page-header"
+import { ProfilePhoto } from "@/components/settings/profile-photo"
 import { PasswordForm } from "@/components/settings/password-form"
 import { Section } from "@/components/settings/section"
 import { AuthModeSetting } from "@/components/settings/auth-mode-setting"
 import { SignupSetting } from "@/components/settings/signup-setting"
 import { UsersPanel } from "@/components/settings/users-panel"
 import { authMode, authModeLocked, hasPassword, listUsers, noAuthUser, savedAuthMode, selfSignupEnabled } from "@/lib/auth"
+import { avatarUrl } from "@/lib/avatars"
 import { listPeople, requireUser } from "@/lib/queries"
 
 export const metadata: Metadata = { title: "Account" }
@@ -22,6 +24,9 @@ export default async function SettingsPage() {
     <>
       <PageHeader title="Account" description={`Signed in as ${me?.name ?? user.username} (@${user.username})${user.is_admin ? ", admin" : ""}`} />
       <div className="flex max-w-3xl flex-col gap-8">
+        <Section id="photo" title="Profile photo" description="Shown in the account menu and on the People page. Everyone signed in can see it.">
+          <ProfilePhoto userId={user.id} name={me?.name ?? user.username} initialUrl={avatarUrl(user.id)} />
+        </Section>
         <Section id="password" title="Password" description={mode === "password" ? undefined : "Not used in the current sign-in mode, but set one if you plan to switch back to passwords."}>
           <PasswordForm userId={user.id} />
         </Section>

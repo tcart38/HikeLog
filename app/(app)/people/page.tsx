@@ -3,9 +3,10 @@ import Link from "next/link"
 import { GitCompareArrowsIcon, SettingsIcon } from "lucide-react"
 
 import { PageHeader } from "@/components/page-header"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { avatarUrl } from "@/lib/avatars"
 import { fmtDate, initials, pct } from "@/lib/format"
 import { allListsProgress } from "@/lib/progress"
 import { listPeople, requireUser, trackedPeople } from "@/lib/queries"
@@ -41,6 +42,7 @@ export default async function PeoplePage() {
             <li key={p.id} className="flex flex-col gap-3 rounded-xl p-4 ring-1 ring-foreground/10">
               <div className="flex items-center gap-3">
                 <Avatar size="lg">
+                  {avatarUrl(p.user_id) && <AvatarImage src={avatarUrl(p.user_id)!} alt="" />}
                   <AvatarFallback>{initials(p.name)}</AvatarFallback>
                 </Avatar>
                 <div className="min-w-0">

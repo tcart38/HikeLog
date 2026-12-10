@@ -56,7 +56,7 @@ const hikeInputExample = {
 export function buildOpenApi(serverUrl: string): Json {
   const schemas: Record<string, Json> = {
     Error: obj({ error: str(), details: { description: "Extra context, e.g. zod `issues` for 400 or `peakMatches` for 422" } }, ["error"]),
-    Media: obj({ id: int(), hikeId: int(), kind: { type: "string", enum: ["image", "video"] }, name: nullable(str()), mime: str(), size: int("bytes"), caption: nullable(str()), createdAt: str(), url: str("Path to fetch the file (needs auth)") }),
+    Media: obj({ id: int(), hikeId: int(), kind: { type: "string", enum: ["image", "video"] }, name: nullable(str()), mime: str(), size: int("bytes"), caption: nullable(str()), createdAt: str(), url: str("Path to fetch the file (needs auth)"), thumbUrl: nullable(str("Small preview of a photo (480 px WebP); null for videos and HEIC")) }),
     HikeWeather: obj({
       source: str(),
       fetchedAt: str(),
@@ -467,6 +467,16 @@ export function buildOpenApi(serverUrl: string): Json {
         responses: { ...ok("OK", obj({ user: ref("User") })), ...errs("400", "401", "403", "404", "409") },
       },
     },
+    "/api/v1/users/{id}/avatar": {
+      parameters: [idParam("id", "User id")],
+      get: { tags: ["Users"], summary: "A user's profile photo (WebP, 256 px square)", operationId: "getAvatar", responses: { "200": { description: "The image" }, ...errs("401", "404") } },
+      put: {
+        tags: ["Users"], summary: "Set a profile photo", operationId: "setAvatar",
+        description: "Raw image body (Content-Type = the image's type) or multipart/form-data with a `file` part. JPEG, PNG, WebP or GIF, up to 8 MB. It is cropped square, resized and stripped of metadata. You can change your own photo; admins can change anyone's.",
+        responses: { ...ok("Saved", obj({ avatarUrl: str() })), ...errs("400", "401", "403", "404", "413", "415") },
+      },
+      delete: { tags: ["Users"], summary: "Remove a profile photo", operationId: "deleteAvatar", responses: { ...ok("Removed", obj({ ok: { type: "boolean" } })), ...errs("401", "403", "404") } },
+    },
     "/api/v1/import/xlsx": {
       post: {
         tags: ["Import"], summary: "Import a hike-log spreadsheet (.xlsx or .csv)", operationId: "importXlsx",
@@ -636,14 +646,14 @@ export function buildOpenApi(serverUrl: string): Json {
       get: { tags: ["Media"], summary: "Photos and videos on a hike", operationId: "listHikeMedia", responses: { ...ok("OK", obj({ media: arr(ref("Media")) })), ...errs("401", "404") } },
       post: {
         tags: ["Media"], summary: "Add photos or videos to a hike", operationId: "addHikeMedia",
-        description: "Either multipart/form-data with one or more `file` parts, or a raw body whose Content-Type is the file's type and `X-Filename` is its (URL-encoded) name. The raw form streams straight to disk, so use it for large videos. Photos up to 60 MB (JPEG, PNG, WebP, HEIC, GIF, AVIF), videos up to 1 GB (MP4, MOV, WebM). Files live in the data volume under `media/`.",
+        description: "Either multipart/form-data with one or more `file` parts, or a raw body whose Content-Type is the file's type and `X-Filename` is its (URL-encoded) name. The raw form streams straight to disk, so use it for large videos. Photos up to 60 MB (JPEG, PNG, WebP, HEIC, GIF, AVIF), videos up to 1 GB (MP4, MOV, WebM). Files live in the data volume under `media/`. JPEG, PNG, WebP and AVIF photos are re-encoded to drop EXIF/GPS (unless the server sets PHOTO_KEEP_METADATA=true), and content that is not a real image is rejected with 415.",
         requestBody: { required: true, content: { "multipart/form-data": { schema: obj({ file: { type: "string", format: "binary" } }, ["file"]) }, "application/octet-stream": { schema: { type: "string", format: "binary" } } } },
         responses: { ...ok("Saved", obj({ media: arr(ref("Media")) }), "201"), ...errs("400", "401", "404", "413", "415") },
       },
     },
     "/api/v1/media/{id}": {
       parameters: [idParam("id", "Media id")],
-      get: { tags: ["Media"], summary: "Download or stream a photo or video (supports Range requests)", operationId: "getMedia", responses: { "200": { description: "The file" }, "206": { description: "Partial content" }, ...errs("401", "404") } },
+      get: { tags: ["Media"], summary: "Download or stream a photo or video (supports Range requests); ?size=thumb gives a small photo preview", operationId: "getMedia", responses: { "200": { description: "The file" }, "206": { description: "Partial content" }, ...errs("401", "404") } },
       delete: { tags: ["Media"], summary: "Delete a photo or video", operationId: "deleteMedia", responses: { ...ok("Deleted", obj({ ok: { type: "boolean" } })), ...errs("401", "404") } },
     },
     "/api/v1/hikes/{id}/weather": {

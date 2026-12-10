@@ -4,6 +4,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { Readable, Transform } from "node:stream"
 import { pipeline } from "node:stream/promises"
+import sharp from "sharp"
 import { all, get, run } from "./db"
 import { dataDir } from "./db"
 import { HikeError } from "./hikes"
@@ -45,6 +46,12 @@ export const MAX_IMAGE_BYTES = 60 * 1024 * 1024
 export const MAX_VIDEO_BYTES = 1024 * 1024 * 1024
 
 export const mediaRoot = () => path.join(dataDir(), "media")
+/** Small cached previews, generated on first request. Safe to delete: they are rebuilt on demand. */
+const thumbDir = () => path.join(mediaRoot(), "thumbs")
+export const THUMB_PX = 480
+
+/** Photos are re-encoded on upload to drop EXIF (GPS position, camera, timestamps). Set PHOTO_KEEP_METADATA=true to store originals untouched. */
+const keepMetadata = () => process.env.PHOTO_KEEP_METADATA === "true"
 
 /** Work out the type from the file name, falling back to the declared content type. */
 export function classify(name: string, declared: string | null): { ext: string; mime: string; kind: "image" | "video" } {
@@ -95,6 +102,14 @@ export async function saveMedia(
     fs.rmSync(abs, { force: true })
     throw new HikeError("The file is empty", undefined, 400)
   }
+  if (t.kind === "image") {
+    try {
+      size = await sanitizeImage(abs, t.mime, size)
+    } catch (e) {
+      fs.rmSync(abs, { force: true })
+      throw e
+    }
+  }
   const id = Number(
     run(
       "INSERT INTO hike_media (hike_id, kind, file, original_name, mime, size, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -102,6 +117,66 @@ export async function saveMedia(
     ).lastInsertRowid
   )
   return getMedia(id)!
+}
+
+/**
+ * Checks the bytes really are an image of the claimed type and, unless PHOTO_KEEP_METADATA=true, strips metadata
+ * (EXIF/GPS/XMP) by re-encoding with the orientation applied and the colour profile kept. Returns the final size.
+ * GIF and HEIC/HEIF are stored as uploaded: GIFs carry no location data and the bundled decoder can't read HEIC.
+ */
+async function sanitizeImage(abs: string, mime: string, size: number): Promise<number> {
+  if (mime === "image/heic" || mime === "image/heif") {
+    const head = Buffer.alloc(12)
+    const fd = fs.openSync(abs, "r")
+    try {
+      fs.readSync(fd, head, 0, 12, 0)
+    } finally {
+      fs.closeSync(fd)
+    }
+    if (head.subarray(4, 8).toString("latin1") !== "ftyp") throw new HikeError("That file isn't a valid HEIC image", undefined, 415)
+    return size
+  }
+  const bad = () => new HikeError("That file isn't a valid image", undefined, 415)
+  const src = () => sharp(abs, { animated: mime === "image/webp" })
+  let format: string | undefined
+  try {
+    format = (await src().metadata()).format
+  } catch {
+    throw bad()
+  }
+  const expected: Record<string, string> = { "image/jpeg": "jpeg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/avif": "heif" }
+  if (format !== expected[mime]) throw bad()
+  if (mime === "image/gif" || keepMetadata()) return size
+  const tmp = `${abs}.tmp`
+  try {
+    let img = src().rotate().keepIccProfile()
+    if (mime === "image/jpeg") img = img.jpeg({ quality: 92 })
+    else if (mime === "image/png") img = img.png()
+    else if (mime === "image/webp") img = img.webp({ quality: 92 })
+    else img = img.avif({ quality: 80 })
+    const info = await img.toFile(tmp)
+    fs.renameSync(tmp, abs)
+    return info.size
+  } catch {
+    fs.rmSync(tmp, { force: true })
+    throw bad()
+  }
+}
+
+/** Path of the cached thumbnail, creating it if needed. Null when there is none (videos, HEIC, unreadable files). */
+export async function thumbFor(m: MediaRow): Promise<string | null> {
+  if (m.kind !== "image" || m.mime === "image/heic" || m.mime === "image/heif") return null
+  const out = path.join(thumbDir(), `${m.id}.webp`)
+  if (fs.existsSync(out)) return out
+  try {
+    fs.mkdirSync(thumbDir(), { recursive: true })
+    const tmp = `${out}.${process.pid}.tmp`
+    await sharp(mediaPath(m)).rotate().resize(THUMB_PX, THUMB_PX, { fit: "cover" }).webp({ quality: 78 }).toFile(tmp)
+    fs.renameSync(tmp, out)
+    return out
+  } catch {
+    return null
+  }
 }
 
 export function mediaPath(m: Pick<MediaRow, "file">): string {
@@ -115,16 +190,20 @@ export function deleteMedia(id: number): boolean {
   if (!m) return false
   run("DELETE FROM hike_media WHERE id = ?", id)
   fs.rmSync(mediaPath(m), { force: true })
+  fs.rmSync(path.join(thumbDir(), `${id}.webp`), { force: true })
   return true
 }
 
 /** Remove a hike's files from disk. Call before deleting the hike row (the rows cascade). */
 export function purgeHikeMedia(hikeId: number) {
-  for (const m of listMedia(hikeId)) fs.rmSync(mediaPath(m), { force: true })
+  for (const m of listMedia(hikeId)) {
+    fs.rmSync(mediaPath(m), { force: true })
+    fs.rmSync(path.join(thumbDir(), `${m.id}.webp`), { force: true })
+  }
   fs.rmSync(path.join(mediaRoot(), String(hikeId)), { recursive: true, force: true })
 }
 
 export function publicMedia(m: MediaRow) {
-  return { id: m.id, hikeId: m.hike_id, kind: m.kind, name: m.original_name, mime: m.mime, size: m.size, caption: m.caption, createdAt: m.created_at, url: `/api/v1/media/${m.id}` }
+  return { id: m.id, hikeId: m.hike_id, kind: m.kind, name: m.original_name, mime: m.mime, size: m.size, caption: m.caption, createdAt: m.created_at, url: `/api/v1/media/${m.id}`, thumbUrl: m.kind === "image" && !/hei[cf]$/.test(m.mime) ? `/api/v1/media/${m.id}?size=thumb` : null }
 }
 

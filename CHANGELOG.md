@@ -5,6 +5,14 @@ All notable changes to HikeLog are documented here. The format follows [Keep a C
 ## [Unreleased]
 
 ### Added
+- **Profile photos.** Upload your own photo under Settings > Account. It shows in the account menu and on the People page. Photos are cropped square and shrunk to 256 px, and stored at `$DATA_DIR/avatars/<userId>.webp`. API: `PUT`/`GET`/`DELETE /api/v1/users/{id}/avatar` (you can change your own; admins can change anyone's).
+- **Photos while logging a hike.** The new-hike form can queue photos and videos that upload when you save, and the edit page now shows the hike's photos and videos so you can add or remove them there too.
+- **Photo thumbnails.** The hike photo grid loads small cached previews (`/api/v1/media/{id}?size=thumb`, 480 px WebP, generated on first view and kept in `media/thumbs/`) instead of full-size originals. Existing photos get theirs automatically.
+
+### Changed
+- **Location data is stripped from uploaded photos.** JPEG, PNG, WebP and AVIF are re-encoded on upload (orientation applied, colour profile kept, EXIF/GPS/XMP dropped; JPEG/WebP at quality 92). GIFs, HEIC and videos are stored as uploaded. Set `PHOTO_KEEP_METADATA=true` to keep originals byte for byte.
+- Uploads are now checked to be real images of the claimed type, not just by file extension.
+- New dependency: `sharp` (already shipped with Next.js, now declared).
 - MCP server at `/mcp` (streamable HTTP, same container and port) so AI clients can connect by URL. Tools: list/get hikes, search peaks, list peak lists and people, peak list progress, and log a hike. Authenticated with a HikeLog API token or an optional `MCP_TOKEN` env var. A new Settings > MCP page shows the URL, a copyable Claude Code command, the tools and whether `MCP_TOKEN` is set.
 - Planned hikes: group the peaks you still need into future outings. Each peak list page has a "Planned hikes" section showing "X peaks left, Z hikes planned" (trails on trail lists), your plans (name, optional target date and notes, peaks), and the peaks not in any plan. A new Planned page lists every plan for a person, open and done.
 - Custom peak lists: create your own list (name, optional description and group, peaks picked from the ones HikeLog knows, or new mountains and trails you add on the spot), edit it, or delete it. Custom lists behave like the built-in ones for progress, views, compare, stats and planned hikes. "New list" is on the Lists page and in list settings; custom list pages have an "Edit list" button. Deleting a list never touches logged hikes. Built-in lists stay read-only.

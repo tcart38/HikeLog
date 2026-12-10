@@ -18,7 +18,7 @@ import { CONDITION_LABEL, fmtDate, fmtDuration, fmtFt, fmtRange } from "@/lib/fo
 import { hikeCoverageSummary } from "@/lib/coverage"
 import { getHike } from "@/lib/hikes"
 import { getTrack } from "@/lib/tracks"
-import { listMedia } from "@/lib/media"
+import { listMedia, publicMedia } from "@/lib/media"
 import { getWeather } from "@/lib/weather"
 import { hikeLists, requireUser } from "@/lib/queries"
 
@@ -164,7 +164,7 @@ export default async function HikePage({ params }: PageProps<"/hikes/[id]">) {
             <h2 id="media-h" className="text-base font-medium">
               Photos and videos
             </h2>
-            <HikeMedia hikeId={hike.id} items={media.map((m) => ({ id: m.id, kind: m.kind, name: m.original_name, size: m.size, url: `/api/v1/media/${m.id}` }))} />
+            <HikeMedia hikeId={hike.id} items={media.map((m) => ({ id: m.id, kind: m.kind, name: m.original_name, size: m.size, url: `/api/v1/media/${m.id}`, thumbUrl: publicMedia(m).thumbUrl }))} />
           </section>
 
           <section className="flex flex-col gap-3" aria-labelledby="weather-h">
