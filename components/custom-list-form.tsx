@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { Loader2Icon, Trash2Icon } from "lucide-react"
+import { Loader2Icon, PlusIcon, Trash2Icon } from "lucide-react"
 import { toast } from "sonner"
 
 import {
@@ -25,11 +25,13 @@ import { api } from "@/lib/client/api"
 export type CustomListInitial = { slug: string; name: string; description: string; region: string; peakIds: number[] }
 
 /** Create or edit a custom peak list. Peaks come from the existing peak catalogue. */
-export function CustomListForm({ peaks, lists, initial }: { peaks: PickerPeak[]; lists: PickerList[]; initial?: CustomListInitial }) {
+export function CustomListForm({ peaks: initialPeaks, lists, initial }: { peaks: PickerPeak[]; lists: PickerList[]; initial?: CustomListInitial }) {
   const router = useRouter()
   const [name, setName] = React.useState(initial?.name ?? "")
   const [description, setDescription] = React.useState(initial?.description ?? "")
   const [region, setRegion] = React.useState(initial?.region ?? "")
+  const [peaks, setPeaks] = React.useState(initialPeaks)
+  const hasTrails = React.useMemo(() => peaks.some((p) => p.kind === "trail"), [peaks])
   const byId = React.useMemo(() => new Map(peaks.map((p) => [p.id, p])), [peaks])
   const [chosen, setChosen] = React.useState<PickerPeak[]>(() => (initial?.peakIds ?? []).flatMap((id) => byId.get(id) ?? []))
   const [pending, setPending] = React.useState(false)
@@ -86,8 +88,20 @@ export function CustomListForm({ peaks, lists, initial }: { peaks: PickerPeak[];
         <Field>
           <FieldLabel>Peaks</FieldLabel>
           <PeakPicker peaks={peaks} lists={lists} value={chosen} onChange={setChosen} unmatched={[]} onRemoveUnmatched={() => {}} />
+          {hasTrails && (
+            <>
+              <FieldLabel className="mt-2">Trails</FieldLabel>
+              <PeakPicker kind="trail" peaks={peaks} lists={lists} value={chosen} onChange={setChosen} unmatched={[]} onRemoveUnmatched={() => {}} />
+            </>
+          )}
+          <NewPeak
+            onCreated={(p) => {
+              setPeaks((cur) => [p, ...cur])
+              setChosen((cur) => [...cur, p])
+            }}
+          />
           <FieldDescription>
-            {chosen.length ? `${chosen.length} ${chosen.length === 1 ? "peak" : "peaks"} on this list.` : "Pick from the peaks HikeLog already knows."} Progress, compare and planned hikes work on it like any other list.
+            {chosen.length ? `${chosen.length} ${chosen.length === 1 ? "peak" : "peaks"} on this list.` : "Pick from the peaks HikeLog knows, or add your own below."} Progress, compare and planned hikes work on it like any other list.
           </FieldDescription>
         </Field>
       </FieldGroup>
@@ -120,5 +134,71 @@ export function CustomListForm({ peaks, lists, initial }: { peaks: PickerPeak[];
         )}
       </div>
     </form>
+  )
+}
+
+type NewPeakResponse = { peak: { id: number; name: string; elevationFt: number | null; state: string | null; kind: "peak" | "trail" } }
+
+/** Inline "add a mountain that isn't in HikeLog yet". The new peak is saved right away and added to the list being edited. */
+function NewPeak({ onCreated }: { onCreated: (p: PickerPeak) => void }) {
+  const [open, setOpen] = React.useState(false)
+  const [busy, setBusy] = React.useState(false)
+  const [f, setF] = React.useState({ name: "", kind: "peak", elevation: "", state: "", lat: "", lon: "" })
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF((cur) => ({ ...cur, [k]: e.target.value }))
+
+  async function add() {
+    if (!f.name.trim()) return toast.error("Give it a name")
+    const num = (v: string) => (v.trim() === "" ? null : Number(v))
+    const elevationFt = num(f.elevation), lat = num(f.lat), lon = num(f.lon)
+    if ([elevationFt, lat, lon].some((n) => n !== null && !Number.isFinite(n))) return toast.error("Elevation and coordinates must be numbers")
+    if (elevationFt !== null && !Number.isInteger(elevationFt)) return toast.error("Elevation is in whole feet")
+    setBusy(true)
+    try {
+      const { peak } = await api<NewPeakResponse>("/api/v1/peaks", {
+        method: "POST",
+        body: { name: f.name, kind: f.kind, elevationFt, state: f.state || null, lat, lon },
+      })
+      onCreated({ id: peak.id, name: peak.name, elevationFt: peak.elevationFt, state: peak.state, lists: [], kind: peak.kind })
+      toast.success(`${peak.name} added to this list`)
+      setF({ name: "", kind: f.kind, elevation: "", state: f.state, lat: "", lon: "" })
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't add it")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (!open)
+    return (
+      <Button type="button" variant="ghost" className="h-10 w-fit md:h-8" onClick={() => setOpen(true)}>
+        <PlusIcon /> Add a mountain that isn&apos;t listed
+      </Button>
+    )
+  return (
+    <div className="flex flex-col gap-3 rounded-xl p-4 ring-1 ring-foreground/10">
+      <div className="text-sm font-medium">New mountain or trail</div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Input aria-label="Name" placeholder="Name" value={f.name} onChange={set("name")} maxLength={120} className="h-10 sm:col-span-2 md:h-8" />
+        <div className="flex gap-2 sm:col-span-2" role="radiogroup" aria-label="Type">
+          {(["peak", "trail"] as const).map((k) => (
+            <Button key={k} type="button" role="radio" aria-checked={f.kind === k} variant={f.kind === k ? "secondary" : "outline"} className="h-10 md:h-8" onClick={() => setF((cur) => ({ ...cur, kind: k }))}>
+              {k === "peak" ? "Peak" : "Trail"}
+            </Button>
+          ))}
+        </div>
+        <Input aria-label="Elevation in feet" placeholder="Elevation (ft), optional" inputMode="numeric" value={f.elevation} onChange={set("elevation")} className="h-10 md:h-8" />
+        <Input aria-label="State or region" placeholder="State / region, optional" value={f.state} onChange={set("state")} maxLength={40} className="h-10 md:h-8" />
+        <Input aria-label="Latitude" placeholder="Latitude, optional" inputMode="decimal" value={f.lat} onChange={set("lat")} className="h-10 md:h-8" />
+        <Input aria-label="Longitude" placeholder="Longitude, optional" inputMode="decimal" value={f.lon} onChange={set("lon")} className="h-10 md:h-8" />
+      </div>
+      <div className="flex gap-2">
+        <Button type="button" onClick={add} disabled={busy} className="h-10 md:h-8">
+          {busy && <Loader2Icon className="animate-spin" />} Add to list
+        </Button>
+        <Button type="button" variant="outline" onClick={() => setOpen(false)} className="h-10 md:h-8">
+          Done
+        </Button>
+      </div>
+    </div>
   )
 }

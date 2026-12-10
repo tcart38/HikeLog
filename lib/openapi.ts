@@ -284,6 +284,12 @@ export function buildOpenApi(serverUrl: string): Json {
         parameters: [q("q", "Name search (aliases, fuzzy contains)"), q("list", "Restrict to a list slug"), q("limit", "Max results (default 100, max 2000)", { type: "integer" }), q("offset", "Offset", { type: "integer" })],
         responses: { ...ok("OK", obj({ peaks: arr(ref("Peak")), total: int() })), ...errs("401", "404") },
       },
+      post: {
+        tags: ["Peaks"], summary: "Add a custom mountain or trail", operationId: "createPeak",
+        description: "For things the built-in lists don't have. Custom peaks work like any other: log hikes on them, put them on lists (`POST /api/v1/lists`), and they count in progress, compare, stats and planned hikes. Same name in the same state returns 409.",
+        requestBody: { required: true, content: { "application/json": { schema: obj({ name: str(), kind: str("peak (default) or trail", { enum: ["peak", "trail"] }), elevationFt: nullable(int()), state: nullable(str()), range: nullable(str()), lat: nullable({ type: "number" }), lon: nullable({ type: "number" }), notes: nullable(str()) }, ["name"]) } } },
+        responses: { ...ok("Created", obj({ peak: ref("Peak") }), "201"), ...errs("400", "401", "409") },
+      },
     },
     "/api/v1/peaks/match": {
       post: {
