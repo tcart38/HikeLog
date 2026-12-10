@@ -94,7 +94,7 @@ export function BottomSheet({
         <span className="h-1.5 w-10 rounded-full bg-muted-foreground/40" />
       </div>
       <div className="shrink-0 px-4 pb-2">{peek}</div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t px-4 py-4">{children}</div>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t px-4 pt-4 pb-14">{children}</div>
     </div>
   )
 }

@@ -7,8 +7,12 @@ All notable changes to HikeLog are documented here. The format follows [Keep a C
 ### Fixed
 - Select dropdowns (e.g. the list picker on the Map page) no longer cut off long option text on narrow screens: the menu now sizes to its content, stays within the viewport and wraps long names; the closed trigger truncates with an ellipsis.
 ### Added
+- Map accepts `?trail=<id>` to open with one trail selected and in view.
 - Map: peaks (and trail items such as the Terrifying 25) are labelled with their names once you zoom in, with the highest peaks named first and overlapping labels hidden. Zoomed further out the map shows plain dots. Done and not-done peaks keep their distinct styling.
 ### Changed
+- **Trail progress page and Map rework (audit follow-up).** The page is now "Trail progress" (nav, title, labels) and the Map's "Trail coverage" layer is "Trail progress" too.
+  - Trail progress: a compact Region dropdown with each region's % replaces the long two-level region list; it opens on the region you have hiked most. The trail list now shows what is left first (sorted by miles left), hides finished trails behind a "Show finished" switch, has a search box, and uses compact two-line rows on phones. Each trail links to it on the map, and "How is this counted?" explains the 95% rule next to the progress.
+  - Map: opens on the region you have hiked most instead of the first one downloaded. "Peaks" now says "N of M done" (it used to show peaks-with-coordinates, which read like progress). The region cards are replaced by one Region dropdown with a progress card; raw GPS tracks are a separate, off-by-default layer, so hiked trails are drawn once (green); there is a line legend, a "Zoom to peaks" link, labelled peak filters, and the phone sheet no longer repeats the person picker or hides its last rows behind the tab bar. Region names drop the "(OSM trails)" suffix.
 - Trail networks (formerly the hard-to-find Redlining page) now has its own **Trail networks** entry in the sidebar and the phone "More" menu.
 - The page is a two-step flow: choose a region or guide from one grouped list (downloaded sections with progress bars, not-yet-downloaded ones tucked into a collapsible with download buttons), then see that region's progress and trails right below. The duplicate region dropdown and repeated per-card download buttons are gone, and data-source notes are a single collapsible. The phone layout is roughly 40% shorter.
 - "Download network" is now just "Download"; the map panel links to "All trail networks".

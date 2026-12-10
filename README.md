@@ -7,7 +7,7 @@ Self-hosted hike log for a household. Log a hike once and every peak list, seaso
 - **Lists and modes.** NH 48, NE 67, NEHH, NE 115, ADK 46, Catskill 3500, Maine/Vermont 4000s, NH 52 With a View, Southern Sixers, 14ers, state high points and more. Each list shows progress as All, Winter, Four-season, 12-month Grid, or Snow / No snow / Mix.
 - **Compare.** Pick two or more people: "both still need", "only X needs", "done by all", plus a per-peak matrix.
 - **Stats.** Peaks per year, season and month charts, partners.
-- **Map and redlining.** GPS tracks per hike, peak map, and trail-network completion (AT, White Mountains, Adirondack High Peaks, Catskills) from OpenStreetMap.
+- **Map and trail progress.** GPS tracks per hike, peak map, and trail-network completion (redlining) (AT, White Mountains, Adirondack High Peaks, Catskills) from OpenStreetMap.
 - **Activity import, your choice of source.** Garmin Personal API, Garmin Connect login (unofficial), Strava (official OAuth) or GPX/FIT file upload. Everything lands in one per-user inbox with peak suggestions from the GPS track; import with one tap. See [docs/import-sources.md](docs/import-sources.md).
 - **Spreadsheet import.** Upload your existing log (`.xlsx`) with a dry-run preview.
 - **Lists you choose.** Only lists you've started show in the nav and dashboard; browse and turn on the rest in Settings > Lists. Per list (or for all lists) switch off views you don't want, e.g. hide Grid if you only want to finish lists.
