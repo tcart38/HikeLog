@@ -68,3 +68,10 @@ export function listVisibility(prefs: UserPrefs, personId: number | null) {
   }
   return { started, visible }
 }
+
+/** Whether the hike form should offer the separate Trails picker: only once a trail list (e.g. the Terrifying 25) is shown for this person, because it was started or turned on in settings. */
+export function trailListStarted(prefs: UserPrefs, personId: number | null, peaks: { kind?: "peak" | "trail"; lists: string[] }[]) {
+  const trailSlugs = new Set(peaks.filter((p) => p.kind === "trail").flatMap((p) => p.lists))
+  const vis = listVisibility(prefs, personId)
+  return [...trailSlugs].some((slug) => vis.visible(slug))
+}

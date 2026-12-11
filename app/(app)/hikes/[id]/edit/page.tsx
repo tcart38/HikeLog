@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/page-header"
 import { getHike } from "@/lib/hikes"
 import { listMedia, publicMedia } from "@/lib/media"
 import { appTimeZone } from "@/lib/seasons"
+import { UserPrefs, trailListStarted } from "@/lib/prefs"
 import { listLists } from "@/lib/progress"
 import { listPeople, peakOptions, requireUser, todayLocal } from "@/lib/queries"
 
@@ -17,13 +18,15 @@ export default async function EditHikePage({ params }: PageProps<"/hikes/[id]/ed
   const { id } = await params
   const hike = Number(id) ? getHike(Number(id)) : null
   if (!hike) notFound()
+  const options = peakOptions()
   return (
     <>
       <PageHeader title="Edit hike" />
       <HikeForm
         today={todayLocal()}
         timeZone={appTimeZone()}
-        peaks={peakOptions()}
+        peaks={options}
+        showTrails={trailListStarted(new UserPrefs(user.id), user.person_id, options)}
         lists={listLists().map((l) => ({ slug: l.slug, label: l.short_name || l.name }))}
         people={listPeople().map((p) => ({ id: p.id, name: p.name }))}
         defaultPersonId={user.person_id}
