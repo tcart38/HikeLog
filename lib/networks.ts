@@ -396,3 +396,36 @@ function store(slug: string, section: SectionDef, query: string, segLen: number,
     coverage,
   }
 }
+
+/** Number of segments in a network that were marked by hand (these cannot be rebuilt from GPS tracks). */
+export function manualMarkCount(slugs: string[]): number {
+  if (!slugs.length) return 0
+  return (
+    get<{ n: number }>(
+      `SELECT COUNT(DISTINCT c.segment_id || ':' || c.person_id) AS n FROM segment_coverage c
+       JOIN trail_segments s ON s.id = c.segment_id JOIN trail_networks n ON n.id = s.network_id
+       WHERE c.source = 'manual' AND n.slug IN (${slugs.map(() => "?").join(",")})`,
+      ...slugs
+    )?.n ?? 0
+  )
+}
+
+/**
+ * Remove a downloaded network: its trails, segments and the coverage computed from them. The network definition
+ * stays (it comes from data/networks), so it shows up as "not downloaded" and can be downloaded again. Hikes and
+ * GPS tracks are not touched; GPS-based coverage returns on the next download, hand-made marks do not.
+ */
+export function deleteNetwork(slug: string): { slug: string; name: string } {
+  const net = get<{ id: number; name: string; fetched_at: string | null }>("SELECT id, name, fetched_at FROM trail_networks WHERE slug = ?", slug)
+  if (!net) throw new ApiError(`Unknown network: ${slug}`, 404)
+  if (!net.fetched_at) throw new ApiError("That network is not downloaded", 404)
+  if (running.has(slug)) throw new ApiError("That network is downloading right now", 409)
+  tx((d) => {
+    d.prepare("DELETE FROM trails WHERE network_id = ?").run(net.id)
+    d.prepare(
+      `UPDATE trail_networks SET osm_query = NULL, fetched_at = NULL, total_length_mi = 0, trail_count = 0, segment_count = 0,
+         min_lon = NULL, min_lat = NULL, max_lon = NULL, max_lat = NULL WHERE id = ?`
+    ).run(net.id)
+  })
+  return { slug, name: net.name }
+}

@@ -14,17 +14,24 @@ import { fmtFt } from "@/lib/format"
 import { normalizePeakName } from "@/lib/peaks/normalize"
 import { cn } from "@/lib/utils"
 
-export type PickerPeak = { id: number; name: string; elevationFt: number | null; state: string | null; lists: string[] }
+export type PickerPeak = { id: number; name: string; elevationFt: number | null; state: string | null; lists: string[]; kind?: "peak" | "trail" }
 export type PickerList = { slug: string; label: string }
 
 const MAX_SHOWN = 60
 
+const WORDS = {
+  peak: { plural: "peaks", Plural: "Peaks", search: "Search peaks, e.g. Owl's Head", all: "All peaks" },
+  trail: { plural: "trails", Plural: "Trails", search: "Search trails, e.g. Huntington Ravine", all: "All trails" },
+}
+
 function PeakCommand({
+  kind,
   peaks,
   lists,
   selected,
   onToggle,
 }: {
+  kind: "peak" | "trail"
   peaks: PickerPeak[]
   lists: PickerList[]
   selected: Set<number>
@@ -32,7 +39,8 @@ function PeakCommand({
 }) {
   const [q, setQ] = React.useState("")
   const [list, setList] = React.useState("any")
-  const items = [{ value: "any", label: "All peaks" }, ...lists.map((l) => ({ value: l.slug, label: l.label }))]
+  const w = WORDS[kind]
+  const items = [{ value: "any", label: w.all }, ...lists.map((l) => ({ value: l.slug, label: l.label }))]
   const labelOf = React.useMemo(() => new Map(lists.map((l) => [l.slug, l.label])), [lists])
 
   const { shown, total } = React.useMemo(() => {
@@ -51,7 +59,7 @@ function PeakCommand({
   return (
     <Command shouldFilter={false} className="h-full p-0">
       <div className="flex flex-col gap-2 p-2 pb-0">
-        <CommandInput placeholder="Search peaks, e.g. Owl's Head" value={q} onValueChange={setQ} autoFocus />
+        <CommandInput placeholder={w.search} value={q} onValueChange={setQ} autoFocus />
         <Select items={items} value={list} onValueChange={(v) => setList(String(v))}>
           <SelectTrigger aria-label="Filter by list" className="h-10 w-full md:h-8">
             <SelectValue />
@@ -66,7 +74,7 @@ function PeakCommand({
         </Select>
       </div>
       <CommandList className="max-h-none flex-1 md:max-h-80">
-        <CommandEmpty>No peak matches &ldquo;{q}&rdquo;.</CommandEmpty>
+        <CommandEmpty>No {kind} matches &ldquo;{q}&rdquo;.</CommandEmpty>
         <CommandGroup>
           {shown.map((p) => {
             const on = selected.has(p.id)
@@ -95,13 +103,16 @@ function PeakCommand({
 }
 
 export function PeakPicker({
-  peaks,
-  lists,
-  value,
-  onChange,
+  kind = "peak",
+  peaks: allPeaks,
+  lists: allLists,
+  value: allValue,
+  onChange: onChangeAll,
   unmatched,
   onRemoveUnmatched,
 }: {
+  /** "trail" shows only trail-type entries (e.g. Terrifying 25) and says "trails" everywhere. `value`/`onChange` still carry the full selection. */
+  kind?: "peak" | "trail"
   peaks: PickerPeak[]
   lists: PickerList[]
   value: PickerPeak[]
@@ -109,6 +120,12 @@ export function PeakPicker({
   unmatched: string[]
   onRemoveUnmatched: (name: string) => void
 }) {
+  const w = WORDS[kind]
+  const peaks = React.useMemo(() => allPeaks.filter((p) => (p.kind ?? "peak") === kind), [allPeaks, kind])
+  const value = React.useMemo(() => allValue.filter((p) => (p.kind ?? "peak") === kind), [allValue, kind])
+  const onChange = (v: PickerPeak[]) => onChangeAll([...allValue.filter((p) => (p.kind ?? "peak") !== kind), ...v])
+  const kindSlugs = React.useMemo(() => new Set(peaks.flatMap((p) => p.lists)), [peaks])
+  const lists = React.useMemo(() => allLists.filter((l) => kindSlugs.has(l.slug)), [allLists, kindSlugs])
   const isMobile = useIsMobile()
   const [open, setOpen] = React.useState(false)
   const selected = React.useMemo(() => new Set(value.map((p) => p.id)), [value])
@@ -116,19 +133,19 @@ export function PeakPicker({
   const trigger = (
     <Button type="button" variant="outline" className="h-11 w-full justify-start md:h-9 md:w-fit" />
   )
-  const body = <PeakCommand peaks={peaks} lists={lists} selected={selected} onToggle={toggle} />
+  const body = <PeakCommand kind={kind} peaks={peaks} lists={lists} selected={selected} onToggle={toggle} />
 
   return (
     <div className="flex flex-col gap-3">
       {isMobile ? (
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger render={trigger}>
-            <PlusIcon /> Add peaks
+            <PlusIcon /> Add {w.plural}
           </SheetTrigger>
           <SheetContent side="bottom" showCloseButton className="h-[85svh] gap-0 rounded-t-2xl p-0 pb-safe">
             <SheetHeader className="p-4 pb-2">
-              <SheetTitle>Add peaks</SheetTitle>
-              <SheetDescription>{value.length ? `${value.length} selected. Tap to add or remove.` : "Tap peaks to add them."}</SheetDescription>
+              <SheetTitle>Add {w.plural}</SheetTitle>
+              <SheetDescription>{value.length ? `${value.length} selected. Tap to add or remove.` : `Tap ${w.plural} to add them.`}</SheetDescription>
             </SheetHeader>
             <div className="min-h-0 flex-1">{body}</div>
             <div className="border-t p-3">
@@ -141,7 +158,7 @@ export function PeakPicker({
       ) : (
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger render={trigger}>
-            <PlusIcon /> Add peaks
+            <PlusIcon /> Add {w.plural}
           </PopoverTrigger>
           <PopoverContent align="start" className="w-[28rem] p-0">
             {body}
@@ -150,7 +167,7 @@ export function PeakPicker({
       )}
 
       {(value.length > 0 || unmatched.length > 0) && (
-        <ul className="flex flex-wrap gap-2" aria-label="Selected peaks">
+        <ul className="flex flex-wrap gap-2" aria-label={`Selected ${w.plural}`}>
           {value.map((p) => (
             <li key={p.id}>
               <Badge variant="secondary" className="h-9 gap-2 pr-1 pl-3 text-sm md:h-7 md:pr-1 md:pl-2.5">

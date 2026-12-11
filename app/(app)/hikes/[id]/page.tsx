@@ -10,7 +10,7 @@ import { HikeWeatherActions } from "@/components/hike-weather-actions"
 import { HikeMapLoader } from "@/components/map/hike-map-loader"
 import { hikeTitle } from "@/components/hike-parts"
 import { PageHeader } from "@/components/page-header"
-import { SeasonBadge, WinterCountsBadge } from "@/components/season-badge"
+import { SeasonBadge } from "@/components/season-badge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -18,7 +18,7 @@ import { CONDITION_LABEL, fmtDate, fmtDuration, fmtFt, fmtRange } from "@/lib/fo
 import { hikeCoverageSummary } from "@/lib/coverage"
 import { getHike } from "@/lib/hikes"
 import { getTrack } from "@/lib/tracks"
-import { listMedia } from "@/lib/media"
+import { listMedia, publicMedia } from "@/lib/media"
 import { getWeather } from "@/lib/weather"
 import { hikeLists, requireUser } from "@/lib/queries"
 
@@ -62,7 +62,6 @@ export default async function HikePage({ params }: PageProps<"/hikes/[id]">) {
           <span className="flex flex-wrap items-center gap-2">
             <span className="tnum">{fmtRange(hike.date, hike.endDate)}</span>
             <SeasonBadge season={hike.season} />
-            {hike.isWinter && <WinterCountsBadge />}
             {hike.conditions && <Badge variant="secondary">{CONDITION_LABEL[hike.conditions]}</Badge>}
           </span>
         }
@@ -172,7 +171,7 @@ export default async function HikePage({ params }: PageProps<"/hikes/[id]">) {
             <h2 id="media-h" className="text-base font-medium">
               Photos and videos
             </h2>
-            <HikeMedia hikeId={hike.id} items={media.map((m) => ({ id: m.id, kind: m.kind, name: m.original_name, size: m.size, url: `/api/v1/media/${m.id}` }))} />
+            <HikeMedia hikeId={hike.id} items={media.map((m) => ({ id: m.id, kind: m.kind, name: m.original_name, size: m.size, url: `/api/v1/media/${m.id}`, thumbUrl: publicMedia(m).thumbUrl }))} />
           </section>
 
           <section className="flex flex-col gap-3" aria-labelledby="weather-h">

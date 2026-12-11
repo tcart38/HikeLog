@@ -2,8 +2,10 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 import { HikeForm } from "@/components/hike-form"
+import { HikeMedia } from "@/components/hike-media"
 import { PageHeader } from "@/components/page-header"
 import { getHike } from "@/lib/hikes"
+import { listMedia, publicMedia } from "@/lib/media"
 import { appTimeZone } from "@/lib/seasons"
 import { listLists } from "@/lib/progress"
 import { listPeople, peakOptions, requireUser, todayLocal } from "@/lib/queries"
@@ -44,6 +46,16 @@ export default async function EditHikePage({ params }: PageProps<"/hikes/[id]/ed
           otherLists: hike.otherLists,
         }}
       />
+      <section className="flex max-w-3xl flex-col gap-3" aria-labelledby="media-h">
+        <h2 id="media-h" className="text-base font-medium">
+          Photos and videos
+        </h2>
+        <p className="text-sm text-muted-foreground">Added and removed right away, no need to save the form.</p>
+        <HikeMedia
+          hikeId={hike.id}
+          items={listMedia(hike.id).map((m) => ({ id: m.id, kind: m.kind, name: m.original_name, size: m.size, url: `/api/v1/media/${m.id}`, thumbUrl: publicMedia(m).thumbUrl }))}
+        />
+      </section>
     </>
   )
 }

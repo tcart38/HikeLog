@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { ExternalLinkIcon, Loader2Icon, XIcon } from "lucide-react"
+import { Loader2Icon, XIcon } from "lucide-react"
 
 import type { Layers, MapExplorerProps, SectionPick } from "@/components/map/map-explorer"
 import { TrailCard } from "@/components/map/trail-card"
@@ -28,6 +28,8 @@ export type PanelProps = MapExplorerProps & {
   setSection: (s: SectionPick) => void
   refresh: () => void
   flyToBbox: (b: [number, number, number, number] | null) => void
+  flyToPeaks: () => void
+  isDesktop: boolean
   netState: "idle" | "loading" | "error"
   featureCount: number
   trackCount: number
@@ -78,8 +80,8 @@ export function NetworkProgress({ n, p, active }: { n: MapNetwork; p: PanelProps
           {n.downloaded && <span className="ml-1.5 text-xs font-normal text-muted-foreground tnum">{mi(n.totalMi)} mi</span>}
         </button>
         {n.downloaded && (
-          <Link href={`/redlining?network=${n.slug}&people=${p.personId}`} aria-label={`${n.name} redlining details`} className="-m-2 p-2 text-muted-foreground hover:text-foreground">
-            <ExternalLinkIcon className="size-4" />
+          <Link href={`/redlining?network=${n.slug}&people=${p.personId}`} className="shrink-0 text-xs font-medium text-primary hover:underline">
+            See trail list
           </Link>
         )}
       </div>
@@ -116,10 +118,9 @@ export function NetworkProgress({ n, p, active }: { n: MapNetwork; p: PanelProps
 
 export function MapPanel(p: PanelProps) {
   const person = p.people.find((x) => x.id === p.personId)
-  const hasNetworks = p.networks.length > 0
-  const groups = new Map<string, MapNetwork[]>()
-  for (const n of p.networks) (groups.get(n.groupName ?? n.name) ?? groups.set(n.groupName ?? n.name, []).get(n.groupName ?? n.name)!).push(n)
-  const active = p.networks.find((n) => n.slug === p.networkSlug)
+  const downloaded = p.networks.filter((n) => n.downloaded)
+  const regionName = (n: MapNetwork) => (p.networks.filter((x) => x.groupSlug === n.groupSlug).length > 1 ? n.name : (n.groupName ?? n.name))
+  const active = p.networks.find((n) => n.slug === p.networkSlug && n.downloaded)
 
   return (
     <div className="flex flex-col gap-6">
@@ -138,22 +139,68 @@ export function MapPanel(p: PanelProps) {
         </section>
       )}
 
-      <section aria-label="Who" className="flex flex-col gap-2">
-        <Heading>Showing progress for</Heading>
-        <ParamSelect param="person" label="Person" value={String(p.personId)} options={p.people.map((x) => ({ value: String(x.id), label: x.name }))} className="w-full" />
+      {p.isDesktop && (
+        <section aria-label="Who" className="flex flex-col gap-2">
+          <Heading>Showing progress for</Heading>
+          <ParamSelect param="person" label="Person" value={String(p.personId)} options={p.people.map((x) => ({ value: String(x.id), label: x.name }))} className="w-full" />
+        </section>
+      )}
+
+      <section aria-label="Trail progress" className="flex flex-col gap-2">
+        <Heading right={<Link href="/redlining" className="text-xs font-medium text-primary hover:underline">All regions</Link>}>Trail progress</Heading>
+        {downloaded.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            No trail regions downloaded yet.{" "}
+            <Link href="/redlining" className="font-medium text-primary hover:underline">
+              Download one
+            </Link>
+            .
+          </p>
+        ) : (
+          <>
+            <ParamSelect param="network" label="Region" value={p.networkSlug ?? ""} options={downloaded.map((n) => ({ value: n.slug, label: regionName(n) }))} className="w-full" />
+            {active && (
+              <ul>
+                <NetworkProgress n={active} p={p} active />
+              </ul>
+            )}
+          </>
+        )}
+        {p.netState === "loading" && (
+          <p className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Loader2Icon className="size-3.5 animate-spin" /> Loading trails…
+          </p>
+        )}
+        {p.netState === "error" && <p className="text-xs text-destructive">Could not load that region.</p>}
+        {p.networks.length > downloaded.length && downloaded.length > 0 && (
+          <p className="text-xs text-muted-foreground">
+            {p.networks.length - downloaded.length} more regions can be downloaded on{" "}
+            <Link href="/redlining" className="font-medium text-primary hover:underline">
+              Trail progress
+            </Link>
+            .
+          </p>
+        )}
       </section>
 
       <section aria-label="Layers" className="flex flex-col gap-1">
         <Heading>Layers</Heading>
         <LayerRow
           label="Peaks"
-          hint={`${p.peaks.length} of ${p.peakTotal}`}
+          hint={`${p.peakDone} of ${p.peakTotal} done`}
           checked={p.layers.peaks}
           onChange={(v) => p.setLayers({ ...p.layers, peaks: v })}
           swatch={<span className="size-3 rounded-full border-2 border-primary bg-primary" aria-hidden />}
         />
         <LayerRow
-          label="GPS tracks"
+          label="Trail progress"
+          hint={active ? regionName(active) : "pick a region above"}
+          checked={p.layers.network}
+          onChange={(v) => p.setLayers({ ...p.layers, network: v })}
+          swatch={<span className="h-0.5 w-3 rounded-full bg-primary" aria-hidden />}
+        />
+        <LayerRow
+          label="Raw GPS tracks"
           hint={p.trackCount ? `${p.trackCount} recorded` : "none yet"}
           checked={p.layers.tracks}
           onChange={(v) => p.setLayers({ ...p.layers, tracks: v })}
@@ -161,36 +208,42 @@ export function MapPanel(p: PanelProps) {
         />
         {p.layers.tracks && (
           <label className="ml-5 flex min-h-9 cursor-pointer items-center justify-between gap-3 text-sm text-muted-foreground md:min-h-7">
-            Everyone&apos;s tracks
+            Include everyone&apos;s tracks
             <Switch size="sm" checked={p.everyone} onCheckedChange={p.setEveryone} aria-label="Show everyone's tracks" />
           </label>
         )}
-        <LayerRow
-          label="Trail coverage"
-          hint={active ? active.name : "pick a network below"}
-          checked={p.layers.network}
-          onChange={(v) => p.setLayers({ ...p.layers, network: v })}
-          swatch={<span className="h-0.5 w-3 rounded-full bg-primary" aria-hidden />}
-        />
-        <div className="mt-2 flex items-center justify-between gap-3 text-sm">
-          <span className="font-medium">Basemap</span>
-          <ToggleGroup aria-label="Basemap" value={[p.basemap]} onValueChange={(v) => v[0] && p.setBasemap(v[0] as Basemap)} variant="outline" spacing={0} className="h-10 md:h-8">
-            <ToggleGroupItem value="streets" className="h-full px-3 data-[pressed]:bg-muted data-[pressed]:text-foreground aria-pressed:bg-muted">
-              Streets
-            </ToggleGroupItem>
-            <ToggleGroupItem value="topo" className="h-full px-3 data-[pressed]:bg-muted data-[pressed]:text-foreground aria-pressed:bg-muted">
-              Topo
-            </ToggleGroupItem>
-          </ToggleGroup>
-        </div>
+        <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          {p.layers.network && (
+            <>
+              <span className="flex items-center gap-1.5">
+                <span className="h-1 w-4 rounded-full bg-primary" aria-hidden /> Trail hiked
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-1 w-4 rounded-full bg-muted-foreground" aria-hidden /> Not yet
+              </span>
+            </>
+          )}
+          {p.layers.tracks && (
+            <span className="flex items-center gap-1.5">
+              <span className="h-0.5 w-4 rounded-full" style={{ background: person?.color }} aria-hidden /> GPS track
+            </span>
+          )}
+          {p.layers.network && <span>Tap a trail to see or mark it</span>}
+        </p>
       </section>
 
       {p.layers.peaks && (
         <section aria-label="Peak filters" className="flex flex-col gap-2">
-          <Heading>Peaks</Heading>
+          <Heading right={p.peaks.length > 0 ? <button type="button" onClick={p.flyToPeaks} className="text-xs font-medium text-primary hover:underline">Zoom to peaks</button> : undefined}>Peaks</Heading>
           <div className="grid grid-cols-2 gap-2">
-            <ParamSelect param="list" label="List" value={p.listSlug} options={p.lists} className="w-full" />
-            <ParamSelect param="mode" label="Mode" value={p.mode} options={p.modes} className="w-full" />
+            <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
+              List
+              <ParamSelect param="list" label="Peak list" value={p.listSlug} options={p.lists} className="w-full" />
+            </label>
+            <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
+              Count as done
+              <ParamSelect param="mode" label="Count as done" value={p.mode} options={p.modes} className="w-full" />
+            </label>
           </div>
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
@@ -199,49 +252,22 @@ export function MapPanel(p: PanelProps) {
             <span className="flex items-center gap-1.5">
               <span className="size-3 rounded-full border-2 border-remaining-foreground bg-transparent" aria-hidden /> Still to do
             </span>
-            {p.peaks.length < p.peakTotal && <span>{p.peakTotal - p.peaks.length} not on the map yet (no coordinates)</span>}
+            {p.peaks.length < p.peakTotal && <span>{p.peakTotal - p.peaks.length} have no coordinates, so are not shown</span>}
           </p>
         </section>
       )}
 
-      <section aria-label="Trail networks" className="flex flex-col gap-2">
-        <Heading right={<Link href="/redlining" className="text-xs font-medium text-primary hover:underline">Redlining</Link>}>Trail networks</Heading>
-        {!hasNetworks && <p className="text-sm text-muted-foreground">No trail networks are defined.</p>}
-        {[...groups.entries()].map(([group, items]) => (
-          <div key={group} className="flex flex-col gap-2">
-            {groups.size > 1 && items.length > 1 && <h3 className="mt-1 text-sm font-medium">{group}</h3>}
-            <ul className="flex flex-col gap-2">
-              {(items.length > 4 ? items.filter((n) => n.downloaded || n.slug === p.networkSlug) : items).map((n) => (
-                <NetworkProgress key={n.slug} n={n} p={p} active={n.slug === p.networkSlug} />
-              ))}
-            </ul>
-            {items.length > 4 && items.some((n) => !n.downloaded) && (
-              <p className="text-xs text-muted-foreground">
-                {items.filter((n) => !n.downloaded).length} more sections can be downloaded from{" "}
-                <Link href="/redlining" className="font-medium text-primary hover:underline">
-                  Redlining
-                </Link>
-                .
-              </p>
-            )}
-          </div>
-        ))}
-        {p.netState === "loading" && (
-          <p className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Loader2Icon className="size-3.5 animate-spin" /> Loading trails…
-          </p>
-        )}
-        {p.netState === "error" && <p className="text-xs text-destructive">Could not load that network.</p>}
-        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1.5">
-            <span className="h-1 w-4 rounded-full bg-primary" aria-hidden /> Hiked
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-1 w-4 rounded-full bg-muted-foreground" aria-hidden /> Not yet
-          </span>
-          <span>Tap a trail to mark it</span>
-        </p>
-      </section>
+      <div className="flex items-center justify-between gap-3 text-sm">
+        <span className="font-medium">Basemap</span>
+        <ToggleGroup aria-label="Basemap" value={[p.basemap]} onValueChange={(v) => v[0] && p.setBasemap(v[0] as Basemap)} variant="outline" spacing={0} className="h-10 md:h-8">
+          <ToggleGroupItem value="streets" className="h-full px-3 data-[pressed]:bg-muted data-[pressed]:text-foreground aria-pressed:bg-muted">
+            Streets
+          </ToggleGroupItem>
+          <ToggleGroupItem value="topo" className="h-full px-3 data-[pressed]:bg-muted data-[pressed]:text-foreground aria-pressed:bg-muted">
+            Topo
+          </ToggleGroupItem>
+        </ToggleGroup>
+      </div>
     </div>
   )
 }
@@ -251,19 +277,18 @@ export function PanelSummary(p: PanelProps) {
   const person = p.people.find((x) => x.id === p.personId)
   const n = p.networks.find((x) => x.slug === p.networkSlug && x.downloaded)
   const c = n?.coverage.find((x) => x.personId === p.personId)
-  const done = p.peaks.filter((k) => k.done).length
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="flex min-w-0 flex-col">
         <span className="truncate text-sm font-medium">
-          {p.trail ? p.trail.trail.name : n && c ? `${person?.name}: ${Math.round(c.percent)}% of ${n.name}` : `${person?.name}: ${done} of ${p.peaks.length} peaks done`}
+          {p.trail ? p.trail.trail.name : n && c ? `${person?.name}: ${Math.round(c.percent)}% of ${n.groupName && p.networks.filter((x) => x.groupSlug === n.groupSlug).length === 1 ? n.groupName : n.name}` : `${person?.name}: ${p.peakDone} of ${p.peakTotal} peaks done`}
         </span>
         <span className="truncate text-xs text-muted-foreground tnum">
           {p.trail
             ? `${p.trail.trail.lengthMi.toFixed(1)} mi · tap the handle for details`
             : n && c
-              ? `${mi(c.coveredMi)} of ${mi(n.totalMi)} mi`
-              : "Drag up for layers and trail progress"}
+              ? `${mi(c.coveredMi)} of ${mi(n.totalMi)} mi · tap for layers`
+              : "Tap for layers and trail progress"}
         </span>
       </div>
       <ParamSelect param="person" label="Person" value={String(p.personId)} options={p.people.map((x) => ({ value: String(x.id), label: x.name }))} className="w-28 min-w-0 shrink-0" />

@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { CloudSnowIcon, RouteIcon, TrendingUpIcon, UsersIcon } from "lucide-react"
 
-import { SeasonBadge, WinterCountsBadge } from "@/components/season-badge"
+import { SeasonBadge } from "@/components/season-badge"
 import { CONDITION_LABEL, fmtRange } from "@/lib/format"
 import type { Hike } from "@/lib/hikes"
 import { cn } from "@/lib/utils"
@@ -59,7 +59,6 @@ export function HikeCard({ h, showPeople = true }: { h: Hike; showPeople?: boole
           <span className="rounded-full bg-remaining px-2 py-0.5 text-xs font-medium text-remaining-foreground">{h.unmatchedPeaks.length} not on a list</span>
         )}
         <HikeStats h={h} />
-        {h.isWinter && <WinterCountsBadge />}
       </div>
     </Link>
   )
