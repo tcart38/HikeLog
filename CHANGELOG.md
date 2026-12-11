@@ -4,6 +4,8 @@ All notable changes to HikeLog are documented here. The format follows [Keep a C
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-11
+
 ### Added
 - **Planned hikes.** Group the peaks you still need into future outings. Each peak list page has a compact "Plan a hike" card (collapsed by default, below the list, open/closed remembered per browser and list) showing how many peaks (trails on trail lists) are left, how many are in plans and how many are not planned yet. A Planned page lists every plan for a person, open and done. Plans have a name, optional target date, notes and peaks; they can be edited or deleted from either place, and tied to a season ("Any season" counts everywhere, "Winter" only in the Winter view). A peak can be in only one open plan per person per season type. "Log it" opens the hike form prefilled; saving the hike marks the plan done and links it. API: `/api/v1/planned-hikes`.
 - **Custom peak lists.** Create your own list (name, optional description and group), pick peaks or add new mountains and trails on the spot, edit or delete it. Custom lists work like built-in ones for progress, views, compare, stats and planned hikes; built-in lists stay read-only. API: `POST /api/v1/lists`, `PATCH`/`DELETE /api/v1/lists/{slug}`, `POST /api/v1/peaks`. Deleting a list never touches logged hikes.
@@ -72,7 +74,8 @@ First tagged version, summarizing the work so far.
 - Installable PWA with offline fallback and phone tab bar.
 - Docker image and compose setup; version shown in Settings, `/api/health` and `/docs`.
 
-[Unreleased]: https://github.com/tcart38/HikeLog/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/tcart38/HikeLog/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/tcart38/HikeLog/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/tcart38/HikeLog/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/tcart38/HikeLog/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/tcart38/HikeLog/releases/tag/v0.1.0
