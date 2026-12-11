@@ -33,9 +33,15 @@ Open http://localhost:3000. On first run you are sent to `/setup` to create the 
 
 HikeLog publishes a multi-arch image (`ghcr.io/tcart38/hikelog`) and an Unraid template, so no build is needed.
 
-1. Docker tab > **Add Container**. Under **Template repositories** (bottom of the Docker settings, or Community Apps > Settings), add `https://github.com/tcart38/HikeLog` and save.
-2. **Add Container**, pick **HikeLog** from the template dropdown, and click **Apply**. Defaults work as-is: port 3000, data in `/mnt/user/appdata/hikelog`. Set **App URL** if you use a reverse proxy or HTTPS.
+1. Open the Unraid web terminal (the `>_` icon, top right) and run:
+   ```bash
+   wget -O /boot/config/plugins/dockerMan/templates-user/my-hikelog.xml \
+     https://raw.githubusercontent.com/tcart38/HikeLog/main/hikelog.xml
+   ```
+2. Docker tab > **Add Container**. In the **Template** dropdown, pick **HikeLog** (under *User templates*) and click **Apply**. Defaults work as-is: port 3000, data in `/mnt/user/appdata/hikelog`. Set **App URL** if you use a reverse proxy or HTTPS.
 3. Open the WebUI and create the admin account at `/setup`.
+
+Alternative: if your Unraid version has a **Template repositories** setting (its location varies by version), you can add `https://github.com/tcart38/HikeLog` there instead of step 1.
 
 Updates: Unraid compares the registry digest of `:latest`, so the Docker tab shows "update ready" after each release. Use `:X.Y.Z` as the tag to pin a version. The container starts as root only to fix ownership of the appdata folder, then runs as `PUID:PGID` (default `99:100`, `nobody:users`). A secret key is generated on first use and stored in the appdata folder; nothing secret is baked into the image.
 

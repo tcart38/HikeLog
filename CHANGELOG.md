@@ -4,6 +4,9 @@ All notable changes to HikeLog are documented here. The format follows [Keep a C
 
 ## [Unreleased]
 
+### Changed
+- README: Unraid install now leads with a one-line template download (works on any Unraid version); the template-repositories route is the alternative.
+
 ## [0.3.0] - 2026-12-11
 
 ### Added
