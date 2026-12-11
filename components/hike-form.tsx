@@ -62,6 +62,7 @@ export function HikeForm({
   people,
   defaultPersonId,
   initial,
+  showTrails = false,
   plan,
 }: {
   today: string
@@ -72,17 +73,19 @@ export function HikeForm({
   people: PersonOption[]
   defaultPersonId: number | null
   initial?: HikeFormInitial
+  /** Offer the separate Trails picker (a trail list is started). It also shows when the hike already has trails. */
+  showTrails?: boolean
   /** Logging a planned hike: prefill from the plan, and mark it done once the hike is saved. */
   plan?: { id: number; name: string; targetDate: string | null; peakIds: number[]; notes: string | null }
 }) {
   const router = useRouter()
-  const hasTrails = React.useMemo(() => peaks.some((p) => p.kind === "trail"), [peaks])
   const byId = React.useMemo(() => new Map(peaks.map((p) => [p.id, p])), [peaks])
 
   const [date, setDate] = React.useState(initial?.date ?? (plan?.targetDate && plan.targetDate < today ? plan.targetDate : today))
   const [multiDay, setMultiDay] = React.useState(!!initial?.endDate && initial.endDate !== initial.date)
   const [endDate, setEndDate] = React.useState(initial?.endDate ?? "")
   const [selPeaks, setSelPeaks] = React.useState<PickerPeak[]>(() => (initial?.peakIds ?? plan?.peakIds ?? []).map((id) => byId.get(id)).filter(Boolean) as PickerPeak[])
+  const hasTrails = showTrails || selPeaks.some((p) => p.kind === "trail")
   const [unmatched, setUnmatched] = React.useState<string[]>(initial?.unmatched ?? [])
   const [parts, setParts] = React.useState<Participant[]>(() =>
     initial
