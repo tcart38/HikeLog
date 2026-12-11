@@ -1,8 +1,9 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { notFound } from "next/navigation"
-import { ArrowLeftIcon, CheckIcon, MapPinIcon } from "lucide-react"
+import { notFound, redirect } from "next/navigation"
+import { CheckIcon, MapPinIcon } from "lucide-react"
 
+import { BackLink } from "@/components/back-link"
 import { HikeCard } from "@/components/hike-parts"
 import { PageHeader } from "@/components/page-header"
 import { NeededBadge } from "@/components/season-badge"
@@ -10,7 +11,7 @@ import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { fmtDate, fmtFt } from "@/lib/format"
 import { listHikes } from "@/lib/hikes"
-import { getPeak, listPeople, peakLists, requireUser, trackedPeople } from "@/lib/queries"
+import { getPeak, listPeople, peakSlugsStartingWith, peakLists, requireUser, trackedPeople } from "@/lib/queries"
 
 export async function generateMetadata({ params }: PageProps<"/peaks/[slug]">): Promise<Metadata> {
   const { slug } = await params
@@ -21,7 +22,12 @@ export default async function PeakPage({ params }: PageProps<"/peaks/[slug]">) {
   const user = await requireUser()
   const { slug } = await params
   const peak = getPeak(slug)
-  if (!peak) notFound()
+  if (!peak) {
+    // "mount-washington" -> "mount-washington-nh" when exactly one peak matches.
+    const alt = peakSlugsStartingWith(slug)
+    if (alt.length === 1) redirect(`/peaks/${alt[0]}`)
+    notFound()
+  }
   const lists = peakLists(peak.id)
   const { hikes } = listHikes({ peakId: peak.id, limit: 200 })
   const people = trackedPeople(listPeople(), user.person_id)
@@ -42,9 +48,7 @@ export default async function PeakPage({ params }: PageProps<"/peaks/[slug]">) {
 
   return (
     <>
-      <Link href="/lists" className="inline-flex min-h-9 w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeftIcon className="size-4" /> Lists
-      </Link>
+      <BackLink fallbackHref="/lists" fallbackLabel="Lists" />
       <PageHeader
         title={peak.name}
         description={

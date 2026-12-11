@@ -113,7 +113,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
                 <span className="tnum text-2xl font-semibold">
                   {hl.nextUp ? hl.nextUp.remaining : "\u2014"}
                 </span>
-                <span className="truncate text-[11px] text-muted-foreground">
+                <span className="text-[11px] leading-tight text-muted-foreground">
                   {hl.nextUp
                     ? `to go on ${hl.nextUp.shortName}`
                     : "no list started"}

@@ -5,6 +5,22 @@ All notable changes to HikeLog are documented here. The format follows [Keep a C
 ## [Unreleased]
 
 ### Fixed
+- Lists page no longer scrolls sideways on phones (a long list description pushed the page wider than the screen).
+- List pages no longer log a hydration error on phones (a link was nested inside another link on done peaks).
+- Logging a hike with no peaks now shows its message inside the sticky bar (always on screen on a phone) and outlines the Peaks field.
+- A peak URL without its state suffix (`/peaks/mount-washington`) redirects to the right peak when only one matches.
+
+### Changed
+- Phone tab bar is now Home, Hikes, Log, Lists, More (Map moves into More). The home page is called "Home" everywhere.
+- "Closest to done" on the dashboard and "Closest to finishing" on Stats rank by percent complete, not fewest peaks left.
+- Compare opens in All mode for every list (it used to open NH 48 in Winter).
+- Finish-date projections on Stats wait until at least 5 peaks are done, and say "more than 20 years away" instead of a far-future year.
+- Stats has jump chips (Progress, Closest, Per year, ...) on phones and tablets.
+- Lists page is one responsive grid with the region shown on each card, instead of a region heading per card.
+- Peak names on lists and hikes look like links; hike pages show a chevron on peak rows, and the peak page's back link returns to where you came from.
+- "Unmatched" peaks now read "Not on a list yet" with a "Pick the right peak" link; phone hike cards show a peak count and that chip. The hike page hides "Source" for hikes logged in the web app.
+- One People page: cards plus an "Add or merge people" section (Settings > People redirects there).
+- Settings: "Import hikes" (watch or app sources plus spreadsheet import) and "Export & backup" replace "Activity import" and "Import & export". Account labels its admin-only section. The version footer only shows on Account.
 - Select dropdowns (e.g. the list picker on the Map page) no longer cut off long option text on narrow screens: the menu now sizes to its content, stays within the viewport and wraps long names; the closed trigger truncates with an ellipsis.
 ### Added
 - Trail progress: admins can **delete a downloaded region** (or all downloaded sections of a group such as the Appalachian Trail). A confirmation explains it removes the downloaded trail data and the progress computed from it, not hikes or GPS tracks, and warns about hand-marked trails, which can't be recovered. The region can be downloaded again. API: `DELETE /api/v1/networks/{slug}` (admin).

@@ -45,7 +45,7 @@ export default async function ComparePage({ searchParams }: PageProps<"/compare"
 
   const slug = lists.find((l) => l.slug === one(sp.list))?.slug ?? lists.find((l) => l.slug === "nh-48")?.slug ?? lists[0]?.slug
   const modeParam = one(sp.mode) as Mode
-  const mode: Mode = MODES.includes(modeParam) && COMPARE_MODES.some((m) => m.value === modeParam) ? modeParam : slug === "nh-48" ? "winter" : "all"
+  const mode: Mode = MODES.includes(modeParam) && COMPARE_MODES.some((m) => m.value === modeParam) ? modeParam : "all"
 
   const requested = (one(sp.people) ?? "")
     .split(",")
@@ -70,8 +70,8 @@ export default async function ComparePage({ searchParams }: PageProps<"/compare"
             <EmptyTitle>Add a second person to compare</EmptyTitle>
             <EmptyDescription>Comparison needs at least two people marked &quot;Compare with this person&quot;. Hiking partners you only log hikes with don&apos;t show up here.</EmptyDescription>
           </EmptyHeader>
-          <Link href="/settings/people" className="text-sm font-medium text-primary hover:underline">
-            Manage people
+          <Link href="/people#manage" className="text-sm font-medium text-primary hover:underline">
+            Add a person
           </Link>
         </Empty>
       </>

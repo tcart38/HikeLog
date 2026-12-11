@@ -1,8 +1,10 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { GitCompareArrowsIcon, SettingsIcon } from "lucide-react"
+import { GitCompareArrowsIcon } from "lucide-react"
 
 import { PageHeader } from "@/components/page-header"
+import { PeoplePanel } from "@/components/settings/people-panel"
+import { Section } from "@/components/settings/section"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -28,9 +30,6 @@ export default async function PeoplePage() {
           <>
             <Button variant="outline" className="h-10 md:h-8" nativeButton={false} render={<Link href="/compare" />}>
               <GitCompareArrowsIcon /> Compare
-            </Button>
-            <Button variant="outline" className="h-10 md:h-8" nativeButton={false} render={<Link href="/settings/people" />}>
-              <SettingsIcon /> Manage
             </Button>
           </>
         }
@@ -80,6 +79,11 @@ export default async function PeoplePage() {
           )
         })}
       </ul>
+      <div className="max-w-3xl">
+        <Section id="manage" title="Add or merge people" description="Add friends before they have a login, rename someone, or merge duplicates.">
+          <PeoplePanel people={people.map((p) => ({ id: p.id, name: p.name, username: p.username, hikes: p.hikes, canCompare: p.can_compare }))} />
+        </Section>
+      </div>
     </>
   )
 }

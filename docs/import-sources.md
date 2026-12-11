@@ -1,6 +1,6 @@
 # Import sources
 
-Settings > Activity import lets each person pick where their hikes come from. All sources feed the same inbox ("To review"): each activity arrives with peaks suggested from its GPS track (or its title), and nothing is added to your log until you confirm it.
+Settings > Import hikes lets each person pick where their hikes come from. All sources feed the same inbox ("To review"): each activity arrives with peaks suggested from its GPS track (or its title), and nothing is added to your log until you confirm it.
 
 | Source | Auth | Official? | Main risk |
 |---|---|---|---|

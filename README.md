@@ -14,7 +14,7 @@ Self-hosted hike log for a household. Log a hike once and every peak list, seaso
 - **Lists you choose.** Only lists you've started show in the nav and dashboard; browse and turn on the rest in Settings > Lists. Per list (or for all lists) switch off views you don't want, e.g. hide Grid if you only want to finish lists.
 - **Photos and videos.** Add them to any hike, while logging it or later (stored on the data volume under `media/`, streamed to disk, videos seek, thumbnails in the grid). Location data is stripped from JPEG, PNG, WebP and AVIF uploads. **Profile photos** are set under Settings > Account.
 - **Weather.** Import daily temperature, wind and snowfall for a hike from Open-Meteo, one hike or all at once.
-- **Export.** Everything as JSON, hikes or ascents as CSV, and an admin database backup (Settings > Import & export).
+- **Export.** Everything as JSON, hikes or ascents as CSV, and an admin database backup (Settings > Export & backup).
 - **Terrifying 25.** A trail list (20 required plus 5 of 14 electives), with trails as list items.
 - **REST API and OpenAPI.** Everything the UI does is available to scripts and agents (`/docs`, also under Settings > API & tokens).
 - **PWA.** Installable on iOS and Android, offline fallback page, phone tab bar with a "Log" button.

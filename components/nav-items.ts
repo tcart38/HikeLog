@@ -1,7 +1,7 @@
 import { BarChart3Icon, CalendarCheckIcon, PlugIcon, BookOpenIcon, DatabaseIcon, UserRoundIcon, WatchIcon, GitCompareArrowsIcon, HomeIcon, ListChecksIcon, MapIcon, MapPinnedIcon, RouteIcon, SettingsIcon, UsersIcon } from "lucide-react"
 
 export const NAV_MAIN = [
-  { href: "/", label: "Dashboard", short: "Home", icon: HomeIcon },
+  { href: "/", label: "Home", short: "Home", icon: HomeIcon },
   { href: "/hikes", label: "Hikes", short: "Hikes", icon: MapPinnedIcon },
   { href: "/lists", label: "Lists", short: "Lists", icon: ListChecksIcon },
   { href: "/planned", label: "Planned", short: "Planned", icon: CalendarCheckIcon },
@@ -24,9 +24,8 @@ export function isActive(pathname: string, href: string) {
 export const SETTINGS_NAV = [
   { href: "/settings", label: "Account", icon: UserRoundIcon },
   { href: "/settings/lists", label: "Lists", icon: ListChecksIcon },
-  { href: "/settings/people", label: "People", icon: UsersIcon },
-  { href: "/settings/data", label: "Import & export", icon: DatabaseIcon },
-  { href: "/settings/import", label: "Activity import", icon: WatchIcon },
+  { href: "/settings/import", label: "Import hikes", icon: WatchIcon },
+  { href: "/settings/data", label: "Export & backup", icon: DatabaseIcon },
   { href: "/settings/api", label: "API & tokens", icon: BookOpenIcon },
   { href: "/settings/mcp", label: "MCP", icon: PlugIcon },
 ] as const

@@ -9,6 +9,7 @@ import { SignupSetting } from "@/components/settings/signup-setting"
 import { UsersPanel } from "@/components/settings/users-panel"
 import { authMode, authModeLocked, hasPassword, listUsers, noAuthUser, savedAuthMode, selfSignupEnabled } from "@/lib/auth"
 import { avatarUrl } from "@/lib/avatars"
+import { APP_VERSION } from "@/lib/version"
 import { listPeople, requireUser } from "@/lib/queries"
 
 export const metadata: Metadata = { title: "Account" }
@@ -27,7 +28,7 @@ export default async function SettingsPage() {
         <Section id="photo" title="Profile photo" description="Shown in the account menu and on the People page. Everyone signed in can see it.">
           <ProfilePhoto userId={user.id} name={me?.name ?? user.username} initialUrl={avatarUrl(user.id)} />
         </Section>
-        <Section id="password" title="Password" description={mode === "password" ? undefined : "Not used in the current sign-in mode, but set one if you plan to switch back to passwords."}>
+        <Section id="password" title="Your password" description={mode === "password" ? undefined : "Not used in the current sign-in mode, but set one if you plan to switch back to passwords."}>
           <PasswordForm userId={user.id} />
         </Section>
         {user.is_admin ? (
@@ -66,6 +67,7 @@ export default async function SettingsPage() {
             />
           </Section>
         ) : null}
+        <p className="text-xs text-muted-foreground">HikeLog v{APP_VERSION}</p>
       </div>
     </>
   )

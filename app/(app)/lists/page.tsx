@@ -25,11 +25,8 @@ export default async function ListsPage({ searchParams }: PageProps<"/lists">) {
   const rows = personId ? allListsProgress(personId, "all").filter((r) => vis.visible(r.list.slug)) : []
   const winter = personId ? new Map(allListsProgress(personId, "winter").map((r) => [r.list.id, r])) : new Map()
 
-  const groups = new Map<string, typeof rows>()
-  for (const r of rows) {
-    const key = r.list.region || "Other"
-    ;(groups.get(key) ?? groups.set(key, []).get(key)!).push(r)
-  }
+  // Sorted by region so related lists sit together; the region shows on each card.
+  const sorted = [...rows].sort((a, b) => (a.list.region || "~").localeCompare(b.list.region || "~"))
 
   return (
     <>
@@ -56,46 +53,40 @@ export default async function ListsPage({ searchParams }: PageProps<"/lists">) {
           </Button>
         </div>
       )}
-      <div className="flex flex-col gap-8">
-        {[...groups.entries()].map(([region, items]) => (
-          <section key={region} className="flex flex-col gap-2">
-            <h2 className="text-sm font-medium text-muted-foreground">{region}</h2>
-            <ul className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
-              {items.map(({ list, completed, total }) => {
-                const w = winter.get(list.id)
-                const personQ = personId && personId !== user.person_id ? `?person=${personId}` : ""
-                return (
-                  <li key={list.id}>
-                    <Link
-                      href={`/lists/${list.slug}${personQ}`}
-                      className="flex min-h-24 flex-col justify-between gap-3 rounded-xl p-4 ring-1 ring-foreground/10 transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="truncate font-medium">{list.name}</div>
-                          <div className="truncate text-xs text-muted-foreground">{list.organization ?? list.short_name}</div>
-                        </div>
-                        <div className="shrink-0 text-right text-sm tnum">
-                          <span className="font-semibold">{completed}</span>
-                          <span className="text-muted-foreground"> / {total}</span>
-                        </div>
-                      </div>
-                      <div className="flex flex-col gap-1.5">
-                        <ProgressBar done={completed} total={total} label={`${list.name} progress`} />
-                        {w && w.completed > 0 && prefs.views(list.slug).includes("winter") && (
-                          <span className="text-xs text-muted-foreground tnum">
-                            Winter {w.completed} / {w.total}
-                          </span>
-                        )}
-                      </div>
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
-        ))}
-      </div>
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {sorted.map(({ list, completed, total }) => {
+          const w = winter.get(list.id)
+          const personQ = personId && personId !== user.person_id ? `?person=${personId}` : ""
+          return (
+            <li key={list.id} className="min-w-0">
+              <Link
+                href={`/lists/${list.slug}${personQ}`}
+                className="flex h-full min-h-28 flex-col justify-between gap-3 rounded-xl p-4 ring-1 ring-foreground/10 transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    {list.region && <div className="truncate text-xs text-muted-foreground">{list.region}</div>}
+                    <div className="truncate font-medium">{list.name}</div>
+                    <div className="truncate text-xs text-muted-foreground">{list.short_name}</div>
+                  </div>
+                  <div className="shrink-0 text-right text-sm tnum">
+                    <span className="font-semibold">{completed}</span>
+                    <span className="text-muted-foreground"> / {total}</span>
+                  </div>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <ProgressBar done={completed} total={total} label={`${list.name} progress`} />
+                  {w && w.completed > 0 && prefs.views(list.slug).includes("winter") && (
+                    <span className="text-xs text-muted-foreground tnum">
+                      Winter {w.completed} / {w.total}
+                    </span>
+                  )}
+                </div>
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
       {rows.length > 0 && (
         <p className="text-sm text-muted-foreground">
           Don&apos;t see a list?{" "}

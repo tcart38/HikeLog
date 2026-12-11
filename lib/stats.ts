@@ -132,10 +132,13 @@ export type Core = {
 function paceFor(args: { remaining: number; total: number; done: number; perYear: number | null; today: string; winterPace?: number | null; name: string; winter?: boolean }): Pace {
   const { remaining, total, done, today, name } = args
   if (remaining <= 0) return { remaining, total, done, perYear: args.perYear, etaDate: null, winters: 0, finishWinter: null, sentence: `Finished: all ${total} done.` }
+  // A projection from a handful of peaks is noise ("finish in 2065"), so wait for some history and cap how far out it goes.
+  if (done < 5) return { remaining, total, done, perYear: null, etaDate: null, winters: null, finishWinter: null, sentence: `${remaining} to go. Log a few more peaks and HikeLog will estimate a finish.` }
   if (args.winter) {
     const wp = args.winterPace
     if (!wp || wp <= 0) return { remaining, total, done, perYear: null, etaDate: null, winters: null, finishWinter: null, sentence: `${remaining} still to go in winter. Not enough recent winter progress to project a finish.` }
     const winters = Math.ceil(remaining / wp)
+    if (winters > 20) return { remaining, total, done, perYear: wp, etaDate: null, winters: null, finishWinter: null, sentence: `At your winter pace (${wp.toFixed(1)} peaks a winter) ${name} is more than 20 winters away. A busier winter would change that.` }
     const tzNow = winterSeasonYear(today, appTimeZone())
     const next = tzNow ?? Number(today.slice(0, 4)) // winter that starts this December, or the current one
     const finish = winterLabel(next + winters - 1)
@@ -147,6 +150,7 @@ function paceFor(args: { remaining: number; total: number; done: number; perYear
   const py = args.perYear
   if (!py || py <= 0) return { remaining, total, done, perYear: null, etaDate: null, winters: null, finishWinter: null, sentence: `${remaining} to go. Not enough recent progress to project a finish.` }
   const yrs = remaining / py
+  if (yrs > 20) return { remaining, total, done, perYear: py, etaDate: null, winters: null, finishWinter: null, sentence: `At your recent pace (${py.toFixed(1)} peaks a year) ${name} is more than 20 years away. A busier year would change that.` }
   const eta = numToDate(dayNum(today) + Math.round(yrs * 365))
   return {
     remaining, total, done, perYear: py, etaDate: eta, winters: null, finishWinter: null,
@@ -410,7 +414,8 @@ export function computeCore(personId: number, opts: { year?: number | null } = {
         const total = slots ? r.creditsTotal : r.total
         return { slug: r.list.slug, name: r.list.name, shortName: r.list.short_name ?? r.list.name, done, total, remaining: total - done, unit: (slots ? "slots" : "peaks") as "peaks" | "slots" }
       })
-      .sort((a, b) => a.remaining - b.remaining || b.total - a.total)
+      // Most complete first (by share done), so a small list you barely started does not outrank a big one you are nearly through.
+      .sort((a, b) => (b.total ? b.done / b.total : 0) - (a.total ? a.done / a.total : 0) || a.remaining - b.remaining)
       .slice(0, 8)
   }
 

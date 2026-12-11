@@ -99,7 +99,7 @@ export default async function HikesPage({ searchParams }: PageProps<"/hikes">) {
                           {h.peaks.length > 0 && (
                             <div className="truncate text-xs text-muted-foreground">
                               {h.peaks.length} {h.peaks.length === 1 ? "peak" : "peaks"}
-                              {h.unmatchedPeaks.length > 0 && ` · ${h.unmatchedPeaks.length} unmatched`}
+                              {h.unmatchedPeaks.length > 0 && ` · ${h.unmatchedPeaks.length} not on a list`}
                             </div>
                           )}
                         </TableCell>

@@ -10,15 +10,15 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { cn } from "@/lib/utils"
 
 const byHref = (href: string) => NAV_MAIN.find((i) => i.href === href)!
-const TABS = [byHref("/"), byHref("/lists")] as const
-const MAP = byHref("/map")
+const TABS = [byHref("/"), byHref("/hikes")] as const
+const RIGHT = [byHref("/lists")] as const
 // Everything that does not fit in the tab bar.
-const MORE = [byHref("/hikes"), byHref("/planned"), byHref("/redlining"), byHref("/stats"), byHref("/compare"), ...NAV_MANAGE] as const
+const MORE = [byHref("/map"), byHref("/planned"), byHref("/redlining"), byHref("/stats"), byHref("/compare"), ...NAV_MANAGE] as const
 
 const tabClass = (active: boolean) =>
   cn("flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors", active ? "text-primary" : "text-muted-foreground")
 
-/** Bottom tab bar for phones: Home, Lists, a prominent "Log" action, Map, and a More sheet. */
+/** Bottom tab bar for phones: Home, Hikes, a prominent "Log" action, Lists, and a More sheet (Map, Stats, Compare, People, Settings). */
 export function MobileNav() {
   const pathname = usePathname()
   const [open, setOpen] = React.useState(false)
@@ -50,7 +50,7 @@ export function MobileNav() {
             <PlusIcon className="size-6" />
           </Link>
         </div>
-        {tab(MAP)}
+        {RIGHT.map(tab)}
         <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} className={tabClass(moreActive || open)}>
           <EllipsisIcon className="size-5" strokeWidth={moreActive ? 2.4 : 2} />
           More
